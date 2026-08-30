@@ -30,6 +30,9 @@ const schemaStatements = [
   `CREATE TABLE IF NOT EXISTS audit_events (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, mission_id text NOT NULL REFERENCES missions(id), sequence integer NOT NULL, actor_type text NOT NULL, actor_id text NOT NULL, action text NOT NULL, payload_json text NOT NULL, previous_hash text, event_hash text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS audit_mission_sequence_uq ON audit_events (mission_id, sequence)`,
   `CREATE TABLE IF NOT EXISTS incidents (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), kind text NOT NULL, status text NOT NULL, summary text NOT NULL, findings_json text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS weilliptic_receipts (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), incident_id text NOT NULL REFERENCES incidents(id), receipt_version text NOT NULL, subject_hash text NOT NULL, wallet_address text, chain_status text NOT NULL, transaction_ticket text, block_height integer, batch_id text, tx_index integer, chain_result_hash text, failure_code text, recorded_at text, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS weilliptic_receipts_incident_uq ON weilliptic_receipts (incident_id)`,
+  `CREATE INDEX IF NOT EXISTS weilliptic_receipts_mission_idx ON weilliptic_receipts (mission_id, created_at)`,
 ];
 
 const agents = [
@@ -45,6 +48,7 @@ const agents = [
   ["payment.steward@1", "Payment steward", "Create a payment session within exact approved authority", "vyoma.revalidation.v1", "vyoma.payment-session.v1", "approved_amount_only"],
   ["order.steward@1", "Order steward", "Create or reconcile airline orders from verified events", "vyoma.provider-event.v1", "vyoma.flight-order.v1", "verified_events_only"],
   ["incident.investigator@1", "Incident investigator", "Reconstruct failures from committed evidence", "vyoma.evidence-graph.v1", "vyoma.findings.v1", "read_only"],
+  ["thirdparty.travel-assistant@2", "Installed travel assistant", "Execute traveler-directed booking tasks from an independently installed assistant", "vyoma.delegated-trip.v1", "vyoma.booking-request.v1", "mandate_bound_only"],
 ] as const;
 
 let initialization: Promise<void> | undefined;

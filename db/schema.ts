@@ -232,3 +232,21 @@ export const incidents = sqliteTable("incidents", {
   findingsJson: text("findings_json").notNull(),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
+
+export const weillipticReceipts = sqliteTable("weilliptic_receipts", {
+  id: text("id").primaryKey(),
+  missionId: text("mission_id").notNull().references(() => missions.id),
+  incidentId: text("incident_id").notNull().references(() => incidents.id),
+  receiptVersion: text("receipt_version").notNull(),
+  subjectHash: text("subject_hash").notNull(),
+  walletAddress: text("wallet_address"),
+  chainStatus: text("chain_status").notNull(),
+  transactionTicket: text("transaction_ticket"),
+  blockHeight: integer("block_height"),
+  batchId: text("batch_id"),
+  txIndex: integer("tx_index"),
+  chainResultHash: text("chain_result_hash"),
+  failureCode: text("failure_code"),
+  recordedAt: text("recorded_at"),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [uniqueIndex("weilliptic_receipts_incident_uq").on(table.incidentId), index("weilliptic_receipts_mission_idx").on(table.missionId, table.createdAt)]);

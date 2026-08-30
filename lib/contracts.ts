@@ -76,6 +76,7 @@ export type RuntimeStatus = {
   duffel: "configured" | "not_configured";
   stripe: "configured" | "not_configured";
   ordering: "enabled" | "disabled";
+  weilliptic: "configured" | "not_configured";
   model: string;
 };
 

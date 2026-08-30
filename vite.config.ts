@@ -14,6 +14,15 @@ const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const localBindingConfig = {
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
+  vars: {
+    ...(process.env.WEILLIPTIC_ACCOUNT_EXPORT
+      ? { WEILLIPTIC_ACCOUNT_EXPORT: process.env.WEILLIPTIC_ACCOUNT_EXPORT }
+      : {}),
+    WEILLIPTIC_SENTINEL_URL:
+      process.env.WEILLIPTIC_SENTINEL_URL ?? "https://sentinel.weilliptic.ai",
+    WEILLIPTIC_AUDITOR_SERVICE_NAME:
+      process.env.WEILLIPTIC_AUDITOR_SERVICE_NAME ?? "auditor",
+  },
   d1_databases: d1
     ? [
         {

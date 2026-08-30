@@ -25,3 +25,9 @@ Live ordering remains disabled unless all three conditions hold: capability flag
 ## Production gaps
 
 Before opening access beyond a private owner deployment, add tenant-scoped authorization, CSRF defenses for profile mutation, KMS-backed envelope encryption, data-retention jobs, privacy request workflows, provider-contract review, payment/refund operations, fraud controls, monitoring, alert delivery, and travel-agent/licensing analysis for every market served.
+
+## Disputes involving an installed agent
+
+An installed assistant is treated as a separate, versioned principal. Its publisher, release commitment, install reference, runtime instance, and granted permissions are captured before evaluating the challenged booking. This matters when the user did not build the agent and the agent maker controls the ordinary logs.
+
+The receipt payload excludes passport numbers, passenger contact details, PAN/CVC, payment tokens, and chain-of-thought. It commits only hashes and non-secret case references. The Weilliptic wallet export is available only to server runtime code and must be stored as a hosted secret. Submission does not equal finality, and finality does not equal fault or an automatic right to refund.

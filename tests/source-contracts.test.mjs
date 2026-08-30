@@ -49,3 +49,29 @@ test("model parsing uses Responses, strict schema, and store false", async () =>
   assert.match(source, /store:\s*false/);
   assert.match(source, /gpt-5\.6-sol/);
 });
+
+test("recourse traces installed-agent intent drift without passport or card disclosure", async () => {
+  const workflow = await read("lib/workflow.ts");
+  const ui = await read("app/VyomaApp.tsx");
+  assert.match(workflow, /installed_agent_intent_drift/);
+  assert.match(workflow, /vyoma\.recourse-package\.v1/);
+  assert.match(workflow, /divergentHandoffHash/);
+  assert.match(workflow, /releaseHash/);
+  assert.match(workflow, /single_use_authority_replay/);
+  assert.match(workflow, /containsPassportNumber:\s*false/);
+  assert.match(workflow, /containsPaymentCredentials:\s*false/);
+  assert.match(ui, /Mainstream agent log/);
+  assert.match(ui, /Weilliptic receipt/);
+  assert.match(ui, /does not automatically decide liability/i);
+});
+
+test("Weilliptic receipt path signs commitments and distinguishes submission from finality", async () => {
+  const source = await read("lib/weilliptic.ts");
+  assert.match(source, /vyoma-agent-recourse-receipt@1\.0\.0/);
+  assert.match(source, /secp256k1\.sign/);
+  assert.match(source, /x-non-blocking/);
+  assert.match(source, /transactionTicket/);
+  assert.match(source, /status:\s*finalized\s*\?\s*"Finalized"\s*:\s*"Submitted"/);
+  assert.match(source, /contains_payment_credentials:\s*false/);
+  assert.doesNotMatch(source, /secret_key\s*[:=]\s*["'][0-9a-f]{32,}/i);
+});

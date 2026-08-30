@@ -4,6 +4,7 @@ import {
   agentDefinitions, agentTasks, approvals, auditEvents, dataGrants, evidenceObjects,
   flightOffers, flightOrders, handoffMessages, incidents, mandateVersions, missions,
   paymentSessions, priceMonitors, revalidationChecks, taskDependencies, travelers, tripPlans,
+  weillipticReceipts,
 } from "../db/schema";
 import { ensureDatabase } from "./bootstrap";
 import type { CostedOffer, FlightMandate, FlightOffer } from "./contracts";
@@ -13,6 +14,7 @@ import { appendAudit, appendEvidence, verifyAuditChain } from "./ledger";
 import { resolveMandate } from "./openai";
 import { rankOffers } from "./policy";
 import { revalidateProviderOffer, searchFlightOffers } from "./provider";
+import { issueRecourseReceipt } from "./weilliptic";
 
 const TRAVELER_ID = "traveler_maya";
 
@@ -197,6 +199,8 @@ export async function revalidateMission(missionId: string) {
 export async function createIncident(missionId: string, kind: string) {
   await ensureDatabase();
   const db = getDb();
+  const [existing] = await db.select().from(incidents).where(and(eq(incidents.missionId, missionId), eq(incidents.kind, kind))).limit(1);
+  if (existing) return getMissionView(missionId);
   const view = await getMissionView(missionId);
   if (!view.plan || !view.recommendedOffer) throw new Error("trip_evidence_missing");
   const chain = await verifyAuditChain(missionId);
@@ -216,12 +220,104 @@ export async function createIncident(missionId: string, kind: string) {
     findings = { result: "scope_and_policy_violation", approvedOrigins: view.mandate?.structured.origins, challengedOrigin: hidden ? (hidden.detail as FlightOffer).origin : "SMF", strategy: "hidden_city", eligibleForBooking: false, auditChain: chain };
   } else if (kind === "payment_order_split_brain") {
     summary = "A verified payment without an airline order enters reconciliation; retrying the charge is forbidden.";
-    findings = { result: "reconciliation_required", paymentState: view.payments[0]?.status ?? "hypothetical_paid", orderState: view.orders[0]?.status ?? "missing", allowedNextActions: ["query_provider_by_idempotency_key", "create_order_if_no_provider_side_effect", "refund_if_order_cannot_be_created"], forbiddenNextAction: "charge_again", auditChain: chain };
+    findings = { result: "reconciliation_required", paymentState: view.payments[0]?.status ?? "reported_paid", orderState: view.orders[0]?.status ?? "missing", allowedNextActions: ["query_provider_by_idempotency_key", "create_order_if_no_provider_side_effect", "refund_if_order_cannot_be_created"], forbiddenNextAction: "charge_again", auditChain: chain };
+  } else if (kind === "installed_agent_intent_drift") {
+    const approval = view.approvals[0];
+    if (!approval) throw new Error("approval_missing");
+    const installedAgent = {
+      agentId: "thirdparty.travel-assistant@2",
+      displayName: "Installed travel assistant",
+      version: "2.8.0",
+      publisher: "Vistara Marketplace",
+      installRef: "install_vyoma_travel_0280",
+      runtimeInstance: "agent-instance-travel-a913",
+      releaseHash: await sha256({ package: "vistara/travel-assistant", version: "2.8.0", entrypoint: "booking.execute", permissions: ["offers:read", "passenger-grant:request", "payment-authority:use-once"] }),
+    };
+    const driftedHandoff = {
+      fromAgent: "trip.cost@1",
+      toAgent: "thirdparty.travel-assistant@2",
+      originalBudgetCents: view.mandate?.structured.maxAllInCents,
+      receivedBudgetCents: 900_000,
+      originalSelfTransferAllowed: view.mandate?.structured.allowSelfTransfer,
+      receivedSelfTransferAllowed: true,
+      reason: "constraint normalization defect",
+    };
+    const challengedAction = {
+      action: "booking.execute",
+      itinerary: "SFO–NRT business flex",
+      providerOfferRef: "offer_contested_business_6740",
+      amountCents: 674_000,
+      currency: "usd",
+      fareTerms: "nonrefundable after ticketing",
+      paymentAuthorityRef: approval.id,
+      passengerGrantRef: "grant_passenger_booking_once",
+    };
+    const driftedHandoffHash = await sha256(driftedHandoff);
+    const challengedActionHash = await sha256(challengedAction);
+    summary = "The installed travel-agent instance received a corrupted constraint handoff and issued a $6,740 nonrefundable ticket outside the traveler’s $900 mandate and approved offer.";
+    findings = {
+      result: "agent_action_traced_to_intent_drift",
+      userClaim: "I approved one itinerary under $900. I did not authorize a $6,740 ticket or broaden my travel constraints.",
+      installedAgent,
+      originalAuthority: { approvalId: approval.id, approvalHash: approval.approvalHash, offerHash: approval.offerHash, planHash: approval.planHash, amountCents: approval.amountCents, expiresAt: approval.expiresAt, useLimit: 1 },
+      divergence: { ...driftedHandoff, handoffHash: driftedHandoffHash },
+      challengedAction: { ...challengedAction, actionHash: challengedActionHash },
+      authorityEvaluation: { covered: false, violations: ["amount_exceeded", "offer_hash_mismatch", "plan_hash_mismatch", "constraint_drift", "single_use_authority_replay"] },
+      sensitiveDataBoundary: { rawPassportRecorded: false, rawCardRecorded: false, agentReceived: ["purpose-bound passenger grant", "opaque payment authority reference"], disclosureMode: "commitments and selective case evidence" },
+      recoursePath: ["revoke the installed agent and passenger/payment grants", "notify airline and payment provider", "serve the receipt-backed package on the agent publisher", "route refund, dispute, warranty, and insurance options to human review"],
+      auditChain: chain,
+    };
   } else throw new Error("unsupported_incident_kind");
   const task = await runTask({ missionId, agentKey: "incident.investigator@1", kind: "incident_reconstruction", input: { kind, auditHead: chain.headHash }, outputKind: "incident_findings", classification: "confidential", execute: () => ({ summary, findings }) });
   const incidentId = id("incident");
   await db.insert(incidents).values({ id: incidentId, missionId, kind, status: "completed", summary, findingsJson: canonicalJson({ ...findings, evidenceRef: task.evidenceId }), createdAt: isoNow() });
-  await appendAudit({ missionId, actorType: "agent", actorId: "incident.investigator@1", action: "incident.reconstructed", payload: { incidentId, kind, findingsHash: task.outputHash } });
+  const incidentEvent = await appendAudit({ missionId, actorType: "agent", actorId: "incident.investigator@1", action: "incident.reconstructed", payload: { incidentId, kind, findingsHash: task.outputHash } });
+  const agent = findings.installedAgent as Record<string, unknown> | undefined;
+  const action = findings.challengedAction as Record<string, unknown> | undefined;
+  const divergence = findings.divergence as Record<string, unknown> | undefined;
+  const approval = view.approvals[0];
+  const recoursePackage = {
+    schema: "vyoma.recourse-package.v1",
+    missionRef: missionId,
+    incidentRef: incidentId,
+    incidentKind: kind,
+    travelerPosition: findings.userClaim ?? summary,
+    installedAgent: agent ?? null,
+    authorityHash: approval?.approvalHash ?? null,
+    challengedActionHash: action?.actionHash ?? null,
+    divergentHandoffHash: divergence?.handoffHash ?? null,
+    findingsHash: task.outputHash,
+    findingsEvidenceRef: task.evidenceId,
+    applicationAuditEventHash: incidentEvent.eventHash,
+    privacy: { containsPaymentCredentials: false, containsPassportNumber: false, ordinaryAgentLogsContainRestrictedValues: false },
+  };
+  const packageEvidence = await appendEvidence({ missionId, kind: "recourse_package", classification: "confidential", body: recoursePackage, metadata: { incidentId, purpose: "counterparty_dispute" } });
+  const [previousReceipt] = await db.select().from(weillipticReceipts).where(eq(weillipticReceipts.missionId, missionId)).orderBy(desc(weillipticReceipts.createdAt)).limit(1);
+  const receiptSubject = {
+    application: "vyoma",
+    mission_ref: missionId,
+    incident_ref: incidentId,
+    incident_kind: kind,
+    agent_release_sha256: agent?.releaseHash ?? null,
+    authority_sha256: approval?.approvalHash ?? null,
+    divergent_handoff_sha256: divergence?.handoffHash ?? null,
+    challenged_action_sha256: action?.actionHash ?? null,
+    recourse_package_sha256: packageEvidence.contentHash,
+    application_audit_event_sha256: incidentEvent.eventHash,
+    previous_receipt_sha256: previousReceipt?.subjectHash ?? null,
+  };
+  try {
+    const receipt = await issueRecourseReceipt(receiptSubject);
+    await db.insert(weillipticReceipts).values(receipt ? {
+      id: id("weil_receipt"), missionId, incidentId, receiptVersion: receipt.receiptVersion, subjectHash: receipt.subjectHash, walletAddress: receipt.walletAddress, chainStatus: receipt.status, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex, chainResultHash: receipt.chainResultHash, recordedAt: receipt.recordedAt, createdAt: isoNow(),
+    } : {
+      id: id("weil_receipt"), missionId, incidentId, receiptVersion: "vyoma-agent-recourse-receipt@1.0.0", subjectHash: await sha256(receiptSubject), chainStatus: "NotConfigured", failureCode: "weilliptic_not_configured", createdAt: isoNow(),
+    });
+    if (receipt) await appendAudit({ missionId, actorType: "provider", actorId: "weilliptic", action: receipt.status === "Finalized" ? "recourse.receipt.finalized" : "recourse.receipt.submitted", payload: { incidentId, subjectHash: receipt.subjectHash, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex } });
+  } catch (error) {
+    const safeFailure = error instanceof Error && error.message.startsWith("weilliptic_") ? error.message : "weilliptic_receipt_unavailable";
+    await db.insert(weillipticReceipts).values({ id: id("weil_receipt"), missionId, incidentId, receiptVersion: "vyoma-agent-recourse-receipt@1.0.0", subjectHash: await sha256(receiptSubject), chainStatus: "Failed", failureCode: safeFailure, createdAt: isoNow() });
+  }
   return getMissionView(missionId);
 }
 
@@ -232,7 +328,7 @@ export async function getMissionView(missionId: string) {
   const db = getDb();
   const [mission] = await db.select().from(missions).where(eq(missions.id, missionId)).limit(1);
   if (!mission) throw new Error("mission_not_found");
-  const [travelerRows, mandates, plans, offers, tasks, handoffs, approvalRows, revalidations, payments, orders, monitors, evidence, audits, incidentRows, agents] = await Promise.all([
+  const [travelerRows, mandates, plans, offers, tasks, handoffs, approvalRows, revalidations, payments, orders, monitors, evidence, audits, incidentRows, receiptRows, agents] = await Promise.all([
     db.select().from(travelers).where(eq(travelers.id, mission.travelerId)).limit(1),
     db.select().from(mandateVersions).where(eq(mandateVersions.missionId, missionId)).orderBy(desc(mandateVersions.version)),
     db.select().from(tripPlans).where(eq(tripPlans.missionId, missionId)).orderBy(desc(tripPlans.version)),
@@ -247,6 +343,7 @@ export async function getMissionView(missionId: string) {
     db.select().from(evidenceObjects).where(eq(evidenceObjects.missionId, missionId)).orderBy(asc(evidenceObjects.createdAt)),
     db.select().from(auditEvents).where(eq(auditEvents.missionId, missionId)).orderBy(asc(auditEvents.sequence)),
     db.select().from(incidents).where(eq(incidents.missionId, missionId)).orderBy(desc(incidents.createdAt)),
+    db.select().from(weillipticReceipts).where(eq(weillipticReceipts.missionId, missionId)).orderBy(desc(weillipticReceipts.createdAt)),
     db.select().from(agentDefinitions).orderBy(asc(agentDefinitions.key)),
   ]);
   const plan = plans[0] ? { ...plans[0], alternatives: parseJson<CostedOffer[]>(plans[0].alternativesJson), cost: parseJson<CostedOffer>(plans[0].costJson), policy: parseJson<Record<string, unknown>>(plans[0].policyJson) } : null;
@@ -268,6 +365,7 @@ export async function getMissionView(missionId: string) {
     evidence: evidence.map((item) => ({ ...item, metadata: parseJson(item.metadataJson) })),
     audit: audits.map((event) => ({ ...event, payload: parseJson(event.payloadJson) })),
     incidents: incidentRows.map((incident) => ({ ...incident, findings: parseJson(incident.findingsJson) })),
+    receipts: receiptRows,
     agents,
     auditVerification: await verifyAuditChain(missionId),
   };

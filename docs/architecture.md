@@ -28,6 +28,9 @@ flowchart LR
   OS --> Duffel
   D1 --> E[Evidence and incidents]
   E --> R2[(Restricted R2 objects)]
+  Installed[Installed travel assistant] --> O
+  E --> Receipt[Weilliptic receipt transaction]
+  Receipt --> Weil[(WeilChain)]
 ```
 
 ## Purchase state machine
@@ -62,3 +65,9 @@ An agent is a versioned server capability with a typed contract and limited auth
 ## Evidence
 
 Material state changes append canonical JSON audit events chained by SHA-256. Provider offers and decision artifacts are frozen in R2 with D1 metadata. The chain is operator-controlled tamper evidence—not independent non-repudiation—and the UI describes it accordingly.
+
+## Recourse contract
+
+For `installed_agent_intent_drift`, the investigator produces `vyoma.recourse-package.v1`. It binds the traveler’s position, installed-agent publisher/version/release/runtime identity, original offer-and-plan authority, divergent-handoff hash, challenged-action hash, findings object, and application event hash. The confidential package remains in R2.
+
+`vyoma-agent-recourse-receipt@1.0.0` submits selected commitments to the Weilliptic Auditor applet with the designated wallet. `Submitted` and `Finalized` are deliberately different states: no UI or API may call the commitment immutable without block and batch finality metadata. The receipt makes later package substitution detectable; it does not establish that every asserted fact is true or determine liability.

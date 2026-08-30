@@ -3,7 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_TRIP_INTENT, money } from "@/lib/contracts";
 
-type Status = { database: string; openai: string; duffel: string; stripe: string; ordering: string; model: string };
+type Status = { database: string; openai: string; duffel: string; stripe: string; ordering: string; weilliptic: string; model: string };
+type Receipt = { incidentId: string; receiptVersion: string; subjectHash: string; walletAddress?: string; chainStatus: string; transactionTicket?: string; blockHeight?: number; batchId?: string; txIndex?: number; failureCode?: string; recordedAt?: string };
+type RecourseFinding = {
+  userClaim?: string;
+  installedAgent?: { displayName?: string; version?: string; publisher?: string; runtimeInstance?: string; releaseHash?: string };
+  originalAuthority?: { approvalHash?: string; offerHash?: string; planHash?: string; amountCents?: number; expiresAt?: string; useLimit?: number };
+  divergence?: { originalBudgetCents?: number; receivedBudgetCents?: number; originalSelfTransferAllowed?: boolean; receivedSelfTransferAllowed?: boolean; reason?: string; handoffHash?: string };
+  challengedAction?: { itinerary?: string; amountCents?: number; fareTerms?: string; actionHash?: string };
+  authorityEvaluation?: { covered?: boolean; violations?: string[] };
+  sensitiveDataBoundary?: { rawPassportRecorded?: boolean; rawCardRecorded?: boolean; agentReceived?: string[]; disclosureMode?: string };
+  recoursePath?: string[];
+};
 type Finding = { code: string; status: "pass" | "warn" | "fail"; message: string };
 type Segment = { origin: string; destination: string; departingAt: string; arrivingAt: string; marketingCarrier: string; operatingCarrier: string; flightNumber: string };
 type CostedOffer = {
@@ -32,6 +43,7 @@ type MissionView = {
   evidence: Array<{ id: string; kind: string; classification: string; contentHash: string; contentRef: string; createdAt: string }>;
   audit: Array<{ id: number; sequence: number; actorType: string; actorId: string; action: string; eventHash: string; createdAt: string }>;
   incidents: Array<{ id: string; kind: string; summary: string; findings: Record<string, unknown>; createdAt: string }>;
+  receipts: Receipt[];
   agents: Array<{ key: string; displayName: string; purpose: string; authority: string }>;
   auditVerification: { verified: boolean; eventCount: number; headHash: string | null; failures: unknown[] };
 };
@@ -109,8 +121,8 @@ export function VyomaApp() {
   return <main className="shell">
     <header className="topbar">
       <button className="brand" onClick={reset} aria-label="Vyoma home"><span className="brand-mark">व्यो</span><span><b>VYOMA</b><small>flight intelligence</small></span></button>
-      <nav aria-label="Product views">{(["trip", "agents", "evidence", "incidents"] as Tab[]).map((item) => <button key={item} disabled={!mission && item !== "trip"} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item === "agents" ? "Agent network" : titleCase(item)}{mission && item === "evidence" && <em>{mission.audit.length}</em>}</button>)}</nav>
-      <div className="provider-status"><span><i className={runtime?.duffel === "configured" ? "on" : ""} />Duffel</span><span><i className={runtime?.stripe === "configured" ? "on" : ""} />Stripe</span><button className="traveler-avatar" aria-label="Synthetic traveler">MT</button></div>
+      <nav aria-label="Product views">{(["trip", "agents", "evidence", "incidents"] as Tab[]).map((item) => <button key={item} disabled={!mission && item !== "trip"} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item === "agents" ? "Agent network" : item === "incidents" ? "Recourse" : titleCase(item)}{mission && item === "evidence" && <em>{mission.audit.length}</em>}</button>)}</nav>
+      <div className="provider-status"><span><i className={runtime?.duffel === "configured" ? "on" : ""} />Duffel</span><span><i className={runtime?.stripe === "configured" ? "on" : ""} />Stripe</span><span><i className={runtime?.weilliptic === "configured" ? "on" : ""} />Weilliptic</span><button className="traveler-avatar" aria-label="Traveler profile">MT</button></div>
     </header>
     {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice(null)}>Dismiss</button></div>}
     {!mission ? <Landing intent={intent} setIntent={setIntent} begin={begin} busy={busy} runtime={runtime} /> : <>
@@ -119,8 +131,8 @@ export function VyomaApp() {
         <aside className="sidebar">
           <section><span className="kicker">Traveler mandate</span><p className="quote">“{mission.mission.intentText}”</p></section>
           <section><span className="kicker">Non-negotiables</span><ul className="rules"><li><Mark /> One checked bag</li><li><Mark /> Protected connections</li><li><Mark /> No separate tickets</li><li><Mark /> No hidden-city routing</li><li><Mark /> Under {money(mission.mandate?.structured.maxAllInCents ?? 0)}</li></ul></section>
-          <section className="privacy-box"><div><Mark /><span><b>Identity compartment</b><small>{mission.traveler?.synthetic ? "Synthetic profile · no live booking" : "Encrypted passenger vault"}</small></span></div><code>{mission.traveler?.emailAlias}</code><p>Search agents receive passenger count—not passport, contact, or payment data.</p></section>
-          <section className="chain-box"><span className="kicker">Evidence chain</span><div><Mark kind={mission.auditVerification.verified ? "good" : "bad"} /><b>{mission.auditVerification.verified ? "Verified" : "Broken"}</b></div><code>{short(mission.auditVerification.headHash, 15)}</code></section>
+          <section className="privacy-box"><div><Mark /><span><b>Identity compartment</b><small>Protected profile · booking data withheld</small></span></div><code>{mission.traveler?.emailAlias}</code><p>Search agents receive passenger count—not passport, contact, or payment data.</p></section>
+          <section className="chain-box"><span className="kicker">Application chain</span><div><Mark kind={mission.auditVerification.verified ? "good" : "bad"} /><b>{mission.auditVerification.verified ? "Internally consistent" : "Broken"}</b></div><code>{short(mission.auditVerification.headHash, 15)}</code><p>Maker-controlled until a Weilliptic receipt commits the case.</p></section>
           <button className="ghost-button" onClick={reset}>Start another trip</button>
         </aside>
         <div className="content">
@@ -181,20 +193,46 @@ function AgentsView({ mission }: { mission: MissionView }) {
 }
 
 function EvidenceView({ mission }: { mission: MissionView }) {
-  return <div><div className="section-head"><div><span className="kicker">Evidence workbench</span><h2>The fare can disappear. The record cannot.</h2></div><div className="verify-box"><Mark kind={mission.auditVerification.verified ? "good" : "bad"} /><span><b>Chain verified</b><small>{mission.auditVerification.eventCount} linked events</small></span></div></div>
+  return <div><div className="section-head"><div><span className="kicker">Evidence workbench</span><h2>The fare can disappear. The case can still be tested.</h2></div><div className="verify-box"><Mark kind={mission.auditVerification.verified ? "good" : "bad"} /><span><b>Application chain consistent</b><small>{mission.auditVerification.eventCount} linked events</small></span></div></div>
     <div className="evidence-metrics"><div><span>Offer snapshots</span><b>{mission.offers.length}</b><code>provider + SHA-256</code></div><div><span>Evidence objects</span><b>{mission.evidence.length}</b><code>R2 commitments</code></div><div><span>Purpose handoffs</span><b>{mission.handoffs.length}</b><code>{mission.handoffs.filter((h) => h.classification === "confidential").length} confidential</code></div><div><span>Audit head</span><b>#{mission.auditVerification.eventCount}</b><code>{short(mission.auditVerification.headHash)}</code></div></div>
-    <div className="evidence-layout"><section className="timeline-panel"><div className="panel-head"><div><span className="kicker">Canonical event timeline</span><h3>Intent → offer → authority</h3></div></div><div className="timeline">{mission.audit.map((event) => <div className="event" key={event.id}><span>{event.sequence}</span><div><small>{event.actorType} · {event.actorId}</small><b>{titleCase(event.action)}</b><code>{short(event.eventHash, 14)}</code></div></div>)}</div></section><section className="objects-panel"><div className="panel-head"><div><span className="kicker">Frozen evidence</span><h3>Object inventory</h3></div></div>{mission.evidence.map((object) => <div className="object" key={object.id}><span>◇</span><div><b>{titleCase(object.kind)}</b><small>{object.classification} · {date(object.createdAt)}</small><code>{short(object.contentHash, 15)}</code></div></div>)}</section></div>
+    <div className="evidence-layout"><section className="timeline-panel"><div className="panel-head"><div><span className="kicker">Application-held timeline</span><h3>Intent → offer → authority</h3></div><code>mutable by operator</code></div><div className="timeline">{mission.audit.map((event) => <div className="event" key={event.id}><span>{event.sequence}</span><div><small>{event.actorType} · {event.actorId}</small><b>{titleCase(event.action)}</b><code>{short(event.eventHash, 14)}</code></div></div>)}</div></section><section className="objects-panel"><div className="panel-head"><div><span className="kicker">Frozen evidence</span><h3>Object inventory</h3></div></div>{mission.evidence.map((object) => <div className="object" key={object.id}><span>◇</span><div><b>{titleCase(object.kind)}</b><small>{object.classification} · {date(object.createdAt)}</small><code>{short(object.contentHash, 15)}</code></div></div>)}</section></div>
   </div>;
 }
 
 function IncidentsView({ mission, busy, investigate }: { mission: MissionView; busy: string | null; investigate: (kind: string) => void }) {
   const cases = [
+    ["installed_agent_intent_drift", "The installed agent booked a $6,740 ticket", "Trace a corrupted agent-to-agent handoff from the traveler’s $900 mandate to a nonrefundable purchase."],
     ["fare_changed_after_approval", "The fare moved after approval", "Challenge the offer with a $38 increase and determine whether payment authority survives."],
     ["baggage_lost_in_handoff", "The checked bag disappeared", "Compare a handoff that says zero bags with the mandate and committed provider offer."],
     ["origin_scope_drift", "The $142 fare left from elsewhere", "Trace a hidden-city itinerary that begins outside the traveler’s approved airports."],
     ["payment_order_split_brain", "Payment succeeded. Booking did not.", "Reconstruct the only safe path when Stripe confirms payment but no airline order exists."],
   ];
-  return <div><div className="section-head"><div><span className="kicker">Incident reconstruction</span><h2>Ask the evidence—not the agent’s memory.</h2></div><p>Every challenge is non-mutating. The investigator reads committed facts and states what can be established.</p></div><div className="case-grid">{cases.map(([kind, title, copy], index) => <article key={kind}><span>Case {String(index + 1).padStart(2, "0")}</span><h3>{title}</h3><p>{copy}</p><button onClick={() => investigate(kind)} disabled={Boolean(busy)}>{busy === kind ? "Reconstructing…" : "Run reconstruction ↗"}</button></article>)}</div>
-    {mission.incidents.length > 0 && <section className="findings-panel"><div className="panel-head"><div><span className="kicker">Investigator findings</span><h3>{mission.incidents.length} completed case{mission.incidents.length === 1 ? "" : "s"}</h3></div></div>{mission.incidents.map((incident) => <article className="finding-result" key={incident.id}><div><Mark /><span><b>{titleCase(incident.kind)}</b><small>{new Date(incident.createdAt).toLocaleString()}</small></span></div><p>{incident.summary}</p><pre>{JSON.stringify(incident.findings, null, 2)}</pre></article>)}</section>}
+  const featured = mission.incidents.find((incident) => incident.kind === "installed_agent_intent_drift");
+  const receipt = featured ? mission.receipts.find((item) => item.incidentId === featured.id) : undefined;
+  return <div><div className="section-head"><div><span className="kicker">Recourse workbench</span><h2>When the traveler and agent maker disagree</h2></div><p>The case must connect intent, handoff, agent release, authority, and purchase without asking the challenged agent to remember honestly.</p></div><div className="case-grid">{cases.map(([kind, title, copy], index) => <article className={index === 0 ? "featured" : ""} key={kind}><span>{index === 0 ? "Principal case" : `Case ${String(index + 1).padStart(2, "0")}`}</span><h3>{title}</h3><p>{copy}</p><button onClick={() => investigate(kind)} disabled={Boolean(busy) || (kind === "installed_agent_intent_drift" && mission.approvals.length === 0)}>{busy === kind ? "Building recourse case…" : index === 0 ? "Build receipt-backed case ↗" : "Run reconstruction ↗"}</button></article>)}</div>
+    {featured && <TravelRecourseResult incident={featured} receipt={receipt} />}
+    {mission.incidents.some((incident) => incident.kind !== "installed_agent_intent_drift") && <section className="findings-panel"><div className="panel-head"><div><span className="kicker">Other investigator findings</span><h3>Evidence reconstructions</h3></div></div>{mission.incidents.filter((incident) => incident.kind !== "installed_agent_intent_drift").map((incident) => <article className="finding-result" key={incident.id}><div><Mark /><span><b>{titleCase(incident.kind)}</b><small>{new Date(incident.createdAt).toLocaleString()}</small></span></div><p>{incident.summary}</p><pre>{JSON.stringify(incident.findings, null, 2)}</pre></article>)}</section>}
   </div>;
+}
+
+function TravelRecourseResult({ incident, receipt }: { incident: MissionView["incidents"][number]; receipt?: Receipt }) {
+  const finding = incident.findings as RecourseFinding;
+  const finalized = receipt?.chainStatus === "Finalized";
+  const receiptReady = finalized || receipt?.chainStatus === "Submitted";
+  return <section className="recourse-case">
+    <div className="recourse-head"><div><span className="kicker">Portable counterparty case</span><h3>Traveler vs. installed agent publisher</h3><p>“{finding.userClaim}”</p></div><State value={finding.authorityEvaluation?.covered === false ? "outside_authority" : "review"} /></div>
+    <div className="case-sequence">
+      <article><span>01 · Installed code</span><h4>{finding.installedAgent?.displayName}</h4><p>{finding.installedAgent?.publisher} · v{finding.installedAgent?.version}</p><code>{finding.installedAgent?.runtimeInstance}</code><code>release {short(finding.installedAgent?.releaseHash, 15)}</code></article>
+      <article><span>02 · Traveler authority</span><h4>One itinerary under {money(finding.originalAuthority?.amountCents ?? 0)}</h4><p>Bound to one offer and plan · one use</p><code>authority {short(finding.originalAuthority?.approvalHash, 15)}</code></article>
+      <article className="drift"><span>03 · Handoff drift</span><h4>{money(finding.divergence?.originalBudgetCents ?? 0)} became {money(finding.divergence?.receivedBudgetCents ?? 0)}</h4><p>{finding.divergence?.reason} · self-transfer permission broadened</p><code>handoff {short(finding.divergence?.handoffHash, 15)}</code></article>
+      <article className="challenged"><span>04 · Challenged action</span><h4>{finding.challengedAction?.itinerary}</h4><p>{money(finding.challengedAction?.amountCents ?? 0)} · {finding.challengedAction?.fareTerms}</p><code>action {short(finding.challengedAction?.actionHash, 15)}</code></article>
+    </div>
+    <div className="case-violations">{finding.authorityEvaluation?.violations?.map((violation) => <span key={violation}>× {titleCase(violation)}</span>)}</div>
+    <div className="record-contrast">
+      <article className="operator-record"><span className="kicker">Mainstream agent log</span><h4>The challenged party controls it</h4><p>Operationally useful, but it can be edited, omitted, regenerated, or selectively disclosed by the agent maker.</p><code>application-only evidence</code></article>
+      <article className={`weil-record ${finalized ? "finalized" : ""}`}><span className="kicker">Weilliptic receipt</span><h4>{finalized ? "Finalized beyond the maker’s system" : receiptReady ? "Submission accepted; finality pending" : "Receipt unavailable"}</h4><p>{finalized ? "The agent release, authority, divergent handoff, action, and recourse package are committed on WeilChain. Tampering breaks the match." : receiptReady ? "The signed ticket identifies the submitted commitment. Vyoma waits for finality before calling it immutable." : "Vyoma preserves the package but makes no external immutability claim."}</p><code>subject {short(receipt?.subjectHash, 20)}</code><code>{finalized ? `block ${receipt?.blockHeight} · batch ${short(receipt?.batchId, 12)}` : `ticket ${short(receipt?.transactionTicket, 20)}`}</code></article>
+    </div>
+    <div className="recourse-next"><div><span className="kicker">PII boundary</span><p>No passport number or raw card data is in the receipt. It commits purpose-bound grant and authority references.</p></div><div><span className="kicker">Recourse path</span><ol>{finding.recoursePath?.map((step) => <li key={step}>{step}</li>)}</ol></div></div>
+    <p className="receipt-scope">This establishes a testable record of attribution, authority, sequence, and integrity. It does not automatically decide liability or compel a refund.</p>
+  </section>;
 }
