@@ -16,7 +16,8 @@ const schemaStatements = [
   `CREATE INDEX IF NOT EXISTS handoffs_mission_idx ON handoff_messages (mission_id, created_at)`,
   `CREATE TABLE IF NOT EXISTS flight_offers (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), provider text NOT NULL, provider_offer_id text NOT NULL, live_mode integer DEFAULT false NOT NULL, expires_at text NOT NULL, total_cents integer NOT NULL, currency text NOT NULL, detail_json text NOT NULL, offer_hash text NOT NULL, fetched_at text NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS offers_mission_idx ON flight_offers (mission_id)`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS offers_provider_id_uq ON flight_offers (provider, provider_offer_id)`,
+  `DROP INDEX IF EXISTS offers_provider_id_uq`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS offers_mission_provider_id_uq ON flight_offers (mission_id, provider, provider_offer_id)`,
   `CREATE TABLE IF NOT EXISTS trip_plans (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), version integer NOT NULL, recommended_offer_id text NOT NULL REFERENCES flight_offers(id), alternatives_json text NOT NULL, cost_json text NOT NULL, policy_json text NOT NULL, plan_hash text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS plans_mission_version_uq ON trip_plans (mission_id, version)`,
   `CREATE TABLE IF NOT EXISTS approvals (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), plan_id text NOT NULL REFERENCES trip_plans(id), traveler_id text NOT NULL REFERENCES travelers(id), status text NOT NULL, amount_cents integer NOT NULL, currency text NOT NULL, offer_hash text NOT NULL, plan_hash text NOT NULL, expires_at text NOT NULL, approval_hash text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
@@ -33,6 +34,9 @@ const schemaStatements = [
   `CREATE TABLE IF NOT EXISTS operator_case_files (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), incident_id text NOT NULL REFERENCES incidents(id), controller text NOT NULL, narrative text NOT NULL, payload_json text NOT NULL, current_hash text NOT NULL, revision integer DEFAULT 1 NOT NULL, rewritten integer DEFAULT false NOT NULL, updated_at text DEFAULT CURRENT_TIMESTAMP NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS operator_case_files_incident_uq ON operator_case_files (incident_id)`,
   `CREATE INDEX IF NOT EXISTS operator_case_files_mission_idx ON operator_case_files (mission_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS weilliptic_case_receipts (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), incident_id text NOT NULL REFERENCES incidents(id), receipt_version text NOT NULL, subject_hash text NOT NULL, operator_case_hash text NOT NULL, wallet_address text NOT NULL, chain_status text NOT NULL, transaction_ticket text NOT NULL, block_height integer DEFAULT 0 NOT NULL, batch_id text DEFAULT '' NOT NULL, tx_index integer DEFAULT 0 NOT NULL, chain_result_hash text NOT NULL, tamper_verdict text DEFAULT 'Match' NOT NULL, tcrypt_json text, cerebrum_json text, recorded_at text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS weilliptic_case_receipts_incident_uq ON weilliptic_case_receipts (incident_id)`,
+  `CREATE INDEX IF NOT EXISTS weilliptic_case_receipts_mission_idx ON weilliptic_case_receipts (mission_id, created_at)`,
 ];
 
 const agents = [

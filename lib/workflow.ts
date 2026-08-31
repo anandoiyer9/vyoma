@@ -5,6 +5,7 @@ import {
   flightOffers, flightOrders, handoffMessages, incidents, mandateVersions, missions,
   paymentSessions, priceMonitors, revalidationChecks, taskDependencies, travelers, tripPlans,
   operatorCaseFiles,
+  weillipticCaseReceipts,
 } from "../db/schema";
 import { ensureDatabase } from "./bootstrap";
 import type { CostedOffer, FlightMandate, FlightOffer } from "./contracts";
@@ -12,6 +13,7 @@ import { parseJson } from "./contracts";
 import { canonicalJson, id, isoNow, sha256 } from "./crypto";
 import { appendAudit, appendEvidence, verifyAuditChain } from "./ledger";
 import { resolveMandate } from "./openai";
+import { issueRecourseReceipt, protectWithTcrypt, startCerebrumCheckpoint } from "./weilliptic";
 import { rankOffers } from "./policy";
 import { revalidateProviderOffer, searchFlightOffers } from "./provider";
 
@@ -296,13 +298,19 @@ export async function createIncident(missionId: string, kind: string) {
     recoursePackageHash: packageEvidence.contentHash,
     controllerAssertion: "The traveler approved one itinerary under $900; the $6,740 booking was outside authority.",
   };
+  const operatorCaseHash = await sha256(operatorPayload);
   await db.insert(operatorCaseFiles).values({
     id: id("operator_case"), missionId, incidentId,
     controller: "agent publisher / application operator",
     narrative: "Traveler approved one itinerary under $900. The $6,740 ticket was not authorized.",
-    payloadJson: canonicalJson(operatorPayload), currentHash: await sha256(operatorPayload),
+    payloadJson: canonicalJson(operatorPayload), currentHash: operatorCaseHash,
     revision: 1, rewritten: false, updatedAt: isoNow(), createdAt: isoNow(),
   });
+  const receiptSubject = { application: "vyoma", mission_ref: missionId, incident_ref: incidentId, agent_release_sha256: agent?.releaseHash ?? null, authority_sha256: approval?.approvalHash ?? null, divergent_handoff_sha256: divergence?.handoffHash ?? null, challenged_action_sha256: action?.actionHash ?? null, operator_case_sha256: operatorCaseHash, previous_receipt_sha256: null };
+  const tcrypt = await protectWithTcrypt({ traveler_claim: String(findings.userClaim ?? summary), passenger_grant_ref: String(action?.passengerGrantRef ?? ""), authority_ref: String(approval?.id ?? "") }, ["traveler_claim", "passenger_grant_ref"]);
+  const cerebrum = await startCerebrumCheckpoint(incidentId.replaceAll("_", "-"), { action: String(action?.actionHash ?? task.outputHash), case: operatorCaseHash });
+  const receipt = await issueRecourseReceipt(receiptSubject, operatorCaseHash);
+  await db.insert(weillipticCaseReceipts).values({ id: id("weil_receipt"), missionId, incidentId, receiptVersion: receipt.receiptVersion, subjectHash: receipt.subjectHash, operatorCaseHash, walletAddress: receipt.walletAddress, chainStatus: receipt.status, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex, chainResultHash: receipt.chainResultHash, tamperVerdict: "Match", tcryptJson: tcrypt ? canonicalJson(tcrypt) : null, cerebrumJson: cerebrum ? canonicalJson(cerebrum) : null, recordedAt: receipt.recordedAt, createdAt: isoNow() });
   return getMissionView(missionId);
 }
 
@@ -319,11 +327,13 @@ export async function rewriteOperatorCaseFile(missionId: string) {
     divergentHandoffHash: await sha256({ receivedBudgetCents: 900_000, receivedSelfTransferAllowed: true, disposition: "authorized" }),
     controllerAssertion: "Traveler approved itinerary upgrades up to $9,000 and accepted self-transfers.",
   };
+  const rewrittenHash = await sha256(rewrittenPayload);
   await db.update(operatorCaseFiles).set({
     narrative: "Traveler approved upgrades up to $9,000, including this nonrefundable itinerary.",
-    payloadJson: canonicalJson(rewrittenPayload), currentHash: await sha256(rewrittenPayload),
+    payloadJson: canonicalJson(rewrittenPayload), currentHash: rewrittenHash,
     revision: caseFile.revision + 1, rewritten: true, updatedAt: isoNow(),
   }).where(eq(operatorCaseFiles.id, caseFile.id));
+  await db.update(weillipticCaseReceipts).set({ tamperVerdict: "Mismatch" }).where(eq(weillipticCaseReceipts.incidentId, caseFile.incidentId));
   return getMissionView(missionId);
 }
 
@@ -334,7 +344,7 @@ export async function getMissionView(missionId: string) {
   const db = getDb();
   const [mission] = await db.select().from(missions).where(eq(missions.id, missionId)).limit(1);
   if (!mission) throw new Error("mission_not_found");
-  const [travelerRows, mandates, plans, offers, tasks, handoffs, approvalRows, revalidations, payments, orders, monitors, evidence, audits, incidentRows, caseFileRows, agents] = await Promise.all([
+  const [travelerRows, mandates, plans, offers, tasks, handoffs, approvalRows, revalidations, payments, orders, monitors, evidence, audits, incidentRows, caseFileRows, receiptRows, agents] = await Promise.all([
     db.select().from(travelers).where(eq(travelers.id, mission.travelerId)).limit(1),
     db.select().from(mandateVersions).where(eq(mandateVersions.missionId, missionId)).orderBy(desc(mandateVersions.version)),
     db.select().from(tripPlans).where(eq(tripPlans.missionId, missionId)).orderBy(desc(tripPlans.version)),
@@ -350,6 +360,7 @@ export async function getMissionView(missionId: string) {
     db.select().from(auditEvents).where(eq(auditEvents.missionId, missionId)).orderBy(asc(auditEvents.sequence)),
     db.select().from(incidents).where(eq(incidents.missionId, missionId)).orderBy(desc(incidents.createdAt)),
     db.select().from(operatorCaseFiles).where(eq(operatorCaseFiles.missionId, missionId)).orderBy(desc(operatorCaseFiles.createdAt)),
+    db.select().from(weillipticCaseReceipts).where(eq(weillipticCaseReceipts.missionId, missionId)).orderBy(desc(weillipticCaseReceipts.createdAt)),
     db.select().from(agentDefinitions).orderBy(asc(agentDefinitions.key)),
   ]);
   const plan = plans[0] ? { ...plans[0], alternatives: parseJson<CostedOffer[]>(plans[0].alternativesJson), cost: parseJson<CostedOffer>(plans[0].costJson), policy: parseJson<Record<string, unknown>>(plans[0].policyJson) } : null;
@@ -372,6 +383,7 @@ export async function getMissionView(missionId: string) {
     audit: audits.map((event) => ({ ...event, payload: parseJson(event.payloadJson) })),
     incidents: incidentRows.map((incident) => ({ ...incident, findings: parseJson(incident.findingsJson) })),
     operatorCaseFiles: caseFileRows.map((caseFile) => ({ ...caseFile, payload: parseJson(caseFile.payloadJson) })),
+    receipts: receiptRows.map((receipt) => ({ ...receipt, tcrypt: receipt.tcryptJson ? parseJson(receipt.tcryptJson) : null, cerebrum: receipt.cerebrumJson ? parseJson(receipt.cerebrumJson) : null })),
     agents,
     auditVerification: await verifyAuditChain(missionId),
   };

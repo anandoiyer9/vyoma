@@ -107,7 +107,7 @@ export const flightOffers = sqliteTable("flight_offers", {
   detailJson: text("detail_json").notNull(),
   offerHash: text("offer_hash").notNull(),
   fetchedAt: text("fetched_at").notNull(),
-}, (table) => [index("offers_mission_idx").on(table.missionId), uniqueIndex("offers_provider_id_uq").on(table.provider, table.providerOfferId)]);
+}, (table) => [index("offers_mission_idx").on(table.missionId), uniqueIndex("offers_mission_provider_id_uq").on(table.missionId, table.provider, table.providerOfferId)]);
 
 export const tripPlans = sqliteTable("trip_plans", {
   id: text("id").primaryKey(),
@@ -246,3 +246,8 @@ export const operatorCaseFiles = sqliteTable("operator_case_files", {
   updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [uniqueIndex("operator_case_files_incident_uq").on(table.incidentId), index("operator_case_files_mission_idx").on(table.missionId, table.createdAt)]);
+
+export const weillipticCaseReceipts = sqliteTable("weilliptic_case_receipts", {
+  id: text("id").primaryKey(), missionId: text("mission_id").notNull().references(() => missions.id), incidentId: text("incident_id").notNull().references(() => incidents.id),
+  receiptVersion: text("receipt_version").notNull(), subjectHash: text("subject_hash").notNull(), operatorCaseHash: text("operator_case_hash").notNull(), walletAddress: text("wallet_address").notNull(), chainStatus: text("chain_status").notNull(), transactionTicket: text("transaction_ticket").notNull(), blockHeight: integer("block_height").notNull().default(0), batchId: text("batch_id").notNull().default(""), txIndex: integer("tx_index").notNull().default(0), chainResultHash: text("chain_result_hash").notNull(), tamperVerdict: text("tamper_verdict").notNull().default("Match"), tcryptJson: text("tcrypt_json"), cerebrumJson: text("cerebrum_json"), recordedAt: text("recorded_at").notNull(), createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [uniqueIndex("weilliptic_case_receipts_incident_uq").on(table.incidentId), index("weilliptic_case_receipts_mission_idx").on(table.missionId, table.createdAt)]);

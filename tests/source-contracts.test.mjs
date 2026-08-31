@@ -61,16 +61,21 @@ test("recourse traces installed-agent intent drift without passport or card disc
   assert.match(workflow, /containsPassportNumber:\s*false/);
   assert.match(workflow, /containsPaymentCredentials:\s*false/);
   assert.match(ui, /Operator-held case file/);
-  assert.match(ui, /Independent receipt/);
-  assert.match(ui, /cannot independently establish/i);
+  assert.match(ui, /Weilliptic receipt/);
+  assert.match(ui, /Tampering exposed/i);
 });
 
-test("mainstream case file is persistently mutable and has no external witness", async () => {
+test("Weilliptic branch detects operator rewrites against a signed receipt", async () => {
   const workflow = await read("lib/workflow.ts");
   const schema = await read("db/schema.ts");
+  const weilliptic = await read("lib/weilliptic.ts");
   assert.match(schema, /operator_case_files/);
+  assert.match(schema, /weilliptic_case_receipts/);
   assert.match(workflow, /rewriteOperatorCaseFile/);
-  assert.match(workflow, /controllerAssertion/);
-  assert.match(workflow, /rewritten:\s*true/);
-  await assert.rejects(read("lib/weilliptic.ts"));
+  assert.match(workflow, /tamperVerdict:\s*"Mismatch"/);
+  assert.match(weilliptic, /secp256k1\.sign/);
+  assert.match(weilliptic, /"mask"/);
+  assert.match(weilliptic, /"unmask"/);
+  assert.match(weilliptic, /startCerebrumCheckpoint/);
+  assert.match(weilliptic, /"audit"/);
 });

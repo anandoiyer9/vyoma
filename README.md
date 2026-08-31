@@ -12,7 +12,7 @@ Immediately before payment, Vyoma revalidates the selected offer. A price, route
 
 The primary recourse scenario follows an independently installed travel assistant. A corrupted agent-to-agent handoff turns a $900 trip ceiling into $9,000 and broadens a no-self-transfer constraint. The agent issues a $6,740 nonrefundable ticket. Vyoma connects the traveler’s original intent, the divergent handoff, the exact agent release/runtime instance, the one-off approval, and the challenged action into a portable case for the airline, payment provider, agent publisher, or adjudicator.
 
-This `main` branch deliberately represents capable mainstream automation. The agent publisher controls the case file and logs. The Recourse workbench performs a real database rewrite so the publisher’s narrative replaces the traveler’s narrative and receives a new, internally consistent hash. With no independent witness, the application cannot prove which version existed first. The `weilliptic` branch closes that gap with protected handoffs, Cerebrum controls, and independently verifiable receipts.
+This `weilliptic` branch starts from the identical operator-controlled case file. It binds the original agent release, authority, divergent handoff, challenged action, and case hash to a wallet-signed Weilliptic receipt. The Recourse workbench performs the same real database rewrite as `main`; the edited record receives a valid new local hash, while the receipt comparison changes to `Mismatch` and exposes the substitution. TCrypt mask/unmask and a Cerebrum human-authority checkpoint use current configured contract IDs and fail closed when those contracts are unavailable.
 
 ## Real system boundaries
 

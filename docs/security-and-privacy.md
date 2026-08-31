@@ -30,4 +30,4 @@ Before opening access beyond a private owner deployment, add tenant-scoped autho
 
 An installed assistant is treated as a separate, versioned principal. Its publisher, release commitment, install reference, runtime instance, and granted permissions are captured before evaluating the challenged booking. This matters when the user did not build the agent and the agent maker controls the ordinary logs.
 
-This branch loads no wallet and sends no case commitment to an external receipt system. Its hashes and audit events remain under application-operator control. The UI therefore makes no immutability or non-repudiation claim.
+Only commitments, opaque references, and non-secret action metadata are submitted to the Auditor. The wallet is server-only. TCrypt plaintext recovery is verified in memory and not persisted in the proof view. Submission and finality remain distinct; only finalized chain evidence is described as immutable.

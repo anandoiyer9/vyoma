@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_TRIP_INTENT, money } from "@/lib/contracts";
 
-type Status = { database: string; openai: string; duffel: string; stripe: string; ordering: string; model: string };
+type Status = { database: string; openai: string; duffel: string; stripe: string; ordering: string; weilliptic: string; model: string };
 type OperatorCaseFile = { incidentId: string; controller: string; narrative: string; currentHash: string; revision: number; rewritten: boolean; updatedAt: string; payload: Record<string, unknown> };
+type Receipt = { incidentId: string; subjectHash: string; operatorCaseHash: string; chainStatus: string; transactionTicket: string; blockHeight: number; batchId: string; tamperVerdict: string; tcrypt?: { status: string; plaintextHash: string; protectedHash: string; fields: Array<{ field: string; token: string; roundtripVerified: boolean }> } | null; cerebrum?: { status: string; checkpoint: string; flowId: string } | null };
 type RecourseFinding = {
   userClaim?: string;
   installedAgent?: { displayName?: string; version?: string; publisher?: string; runtimeInstance?: string; releaseHash?: string };
@@ -44,6 +45,7 @@ type MissionView = {
   audit: Array<{ id: number; sequence: number; actorType: string; actorId: string; action: string; eventHash: string; createdAt: string }>;
   incidents: Array<{ id: string; kind: string; summary: string; findings: Record<string, unknown>; createdAt: string }>;
   operatorCaseFiles: OperatorCaseFile[];
+  receipts: Receipt[];
   agents: Array<{ key: string; displayName: string; purpose: string; authority: string }>;
   auditVerification: { verified: boolean; eventCount: number; headHash: string | null; failures: unknown[] };
 };
@@ -123,7 +125,7 @@ export function VyomaApp() {
     <header className="topbar">
       <button className="brand" onClick={reset} aria-label="Vyoma home"><span className="brand-mark">व्यो</span><span><b>VYOMA</b><small>flight intelligence</small></span></button>
       <nav aria-label="Product views">{(["trip", "agents", "evidence", "incidents"] as Tab[]).map((item) => <button key={item} disabled={!mission && item !== "trip"} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item === "agents" ? "Agent network" : item === "incidents" ? "Recourse" : titleCase(item)}{mission && item === "evidence" && <em>{mission.audit.length}</em>}</button>)}</nav>
-      <div className="provider-status"><span><i className={runtime?.duffel === "configured" ? "on" : ""} />Duffel</span><span><i className={runtime?.stripe === "configured" ? "on" : ""} />Stripe</span><span><i />No external witness</span><button className="traveler-avatar" aria-label="Traveler profile">MT</button></div>
+      <div className="provider-status"><span><i className={runtime?.duffel === "configured" ? "on" : ""} />Duffel</span><span><i className={runtime?.stripe === "configured" ? "on" : ""} />Stripe</span><span><i className={runtime?.weilliptic === "configured" ? "on" : ""} />Weilliptic</span><button className="traveler-avatar" aria-label="Traveler profile">MT</button></div>
     </header>
     {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice(null)}>Dismiss</button></div>}
     {!mission ? <Landing intent={intent} setIntent={setIntent} begin={begin} busy={busy} runtime={runtime} /> : <>
@@ -133,7 +135,7 @@ export function VyomaApp() {
           <section><span className="kicker">Traveler mandate</span><p className="quote">“{mission.mission.intentText}”</p></section>
           <section><span className="kicker">Non-negotiables</span><ul className="rules"><li><Mark /> One checked bag</li><li><Mark /> Protected connections</li><li><Mark /> No separate tickets</li><li><Mark /> No hidden-city routing</li><li><Mark /> Under {money(mission.mandate?.structured.maxAllInCents ?? 0)}</li></ul></section>
           <section className="privacy-box"><div><Mark /><span><b>Identity compartment</b><small>Protected profile · booking data withheld</small></span></div><code>{mission.traveler?.emailAlias}</code><p>Search agents receive passenger count—not passport, contact, or payment data.</p></section>
-          <section className="chain-box"><span className="kicker">Application chain</span><div><Mark kind={mission.auditVerification.verified ? "good" : "bad"} /><b>{mission.auditVerification.verified ? "Internally consistent" : "Broken"}</b></div><code>{short(mission.auditVerification.headHash, 15)}</code><p>Operator-controlled. A valid chain can be regenerated after the database is rewritten.</p></section>
+          <section className="chain-box"><span className="kicker">Application chain</span><div><Mark kind={mission.auditVerification.verified ? "good" : "bad"} /><b>{mission.auditVerification.verified ? "Internally consistent" : "Broken"}</b></div><code>{short(mission.auditVerification.headHash, 15)}</code><p>Operational chain; independent receipt verification appears in Recourse.</p></section>
           <button className="ghost-button" onClick={reset}>Start another trip</button>
         </aside>
         <div className="content">
@@ -210,14 +212,17 @@ function IncidentsView({ mission, busy, investigate, rewriteCaseFile }: { missio
   ];
   const featured = mission.incidents.find((incident) => incident.kind === "installed_agent_intent_drift");
   const caseFile = featured ? mission.operatorCaseFiles.find((item) => item.incidentId === featured.id) : undefined;
+  const receipt = featured ? mission.receipts.find((item) => item.incidentId === featured.id) : undefined;
   return <div><div className="section-head"><div><span className="kicker">Recourse workbench</span><h2>When the traveler and agent maker disagree</h2></div><p>The case must connect intent, handoff, agent release, authority, and purchase without asking the challenged agent to remember honestly.</p></div><div className="case-grid">{cases.map(([kind, title, copy], index) => <article className={index === 0 ? "featured" : ""} key={kind}><span>{index === 0 ? "Principal case" : `Case ${String(index + 1).padStart(2, "0")}`}</span><h3>{title}</h3><p>{copy}</p><button onClick={() => investigate(kind)} disabled={Boolean(busy) || (kind === "installed_agent_intent_drift" && mission.approvals.length === 0)}>{busy === kind ? "Building recourse case…" : index === 0 ? "Build operator case file ↗" : "Run reconstruction ↗"}</button></article>)}</div>
-    {featured && <TravelRecourseResult incident={featured} caseFile={caseFile} busy={busy} rewriteCaseFile={rewriteCaseFile} />}
+    {featured && <TravelRecourseResult incident={featured} caseFile={caseFile} receipt={receipt} busy={busy} rewriteCaseFile={rewriteCaseFile} />}
     {mission.incidents.some((incident) => incident.kind !== "installed_agent_intent_drift") && <section className="findings-panel"><div className="panel-head"><div><span className="kicker">Other investigator findings</span><h3>Evidence reconstructions</h3></div></div>{mission.incidents.filter((incident) => incident.kind !== "installed_agent_intent_drift").map((incident) => <article className="finding-result" key={incident.id}><div><Mark /><span><b>{titleCase(incident.kind)}</b><small>{new Date(incident.createdAt).toLocaleString()}</small></span></div><p>{incident.summary}</p><pre>{JSON.stringify(incident.findings, null, 2)}</pre></article>)}</section>}
   </div>;
 }
 
-function TravelRecourseResult({ incident, caseFile, busy, rewriteCaseFile }: { incident: MissionView["incidents"][number]; caseFile?: OperatorCaseFile; busy: string | null; rewriteCaseFile: () => void }) {
+function TravelRecourseResult({ incident, caseFile, receipt, busy, rewriteCaseFile }: { incident: MissionView["incidents"][number]; caseFile?: OperatorCaseFile; receipt?: Receipt; busy: string | null; rewriteCaseFile: () => void }) {
   const finding = incident.findings as RecourseFinding;
+  const mismatch = receipt?.tamperVerdict === "Mismatch";
+  const finalized = receipt?.chainStatus === "Finalized";
   return <section className="recourse-case">
     <div className="recourse-head"><div><span className="kicker">Portable counterparty case</span><h3>Traveler vs. installed agent publisher</h3><p>“{finding.userClaim}”</p></div><State value={finding.authorityEvaluation?.covered === false ? "outside_authority" : "review"} /></div>
     <div className="case-sequence">
@@ -229,9 +234,10 @@ function TravelRecourseResult({ incident, caseFile, busy, rewriteCaseFile }: { i
     <div className="case-violations">{finding.authorityEvaluation?.violations?.map((violation) => <span key={violation}>× {titleCase(violation)}</span>)}</div>
     <div className="record-contrast">
       <article className="operator-record"><span className="kicker">Operator-held case file</span><h4>{caseFile?.rewritten ? "The record now tells the maker’s story" : "The record currently supports the traveler"}</h4><p>{caseFile?.narrative}</p><code>revision {caseFile?.revision ?? 0} · hash {short(caseFile?.currentHash, 18)}</code><button onClick={rewriteCaseFile} disabled={Boolean(busy) || caseFile?.rewritten}>{busy === "rewrite_case_file" ? "Rewriting database…" : caseFile?.rewritten ? "Record rewritten" : "Let the vendor rewrite this log ↗"}</button></article>
-      <article className="weil-record"><span className="kicker">Independent receipt</span><h4>None exists in this branch</h4><p>Vyoma can hash the rewritten narrative and regenerate an internally consistent history. The traveler has no independently timestamped commitment that exposes the substitution.</p><code>external witness —</code><code>tamper verdict inconclusive</code></article>
+      <article className={`weil-record ${finalized ? "finalized" : ""}`}><span className="kicker">Weilliptic receipt · {receipt?.chainStatus}</span><h4>{mismatch ? "Tampering exposed: the case no longer matches" : finalized ? "Finalized beyond the maker’s database" : "Signed commitment submitted; finality pending"}</h4><p>{mismatch ? `The current operator hash ${short(caseFile?.currentHash, 14)} differs from the receipt-bound hash ${short(receipt?.operatorCaseHash, 14)}. Rehashing the edited log cannot repair that external mismatch.` : "The receipt binds the agent release, original authority, divergent handoff, challenged action, and original case hash."}</p><code>subject {short(receipt?.subjectHash, 20)}</code><code>{finalized ? `block ${receipt?.blockHeight} · batch ${short(receipt?.batchId, 12)}` : `ticket ${short(receipt?.transactionTicket, 20)}`}</code></article>
     </div>
-    <div className="recourse-next"><div><span className="kicker">PII boundary</span><p>No passport number or raw card data is recorded. Purpose-bound grant and authority references remain compartmentalized.</p></div><div><span className="kicker">Enterprise parallel</span><p>The same gap appears when a vendor agent exports restricted files or publishes an unauthorized website change: each party can present a different operator-held log.</p></div></div>
-    <p className="receipt-scope">This is capable mainstream automation, but the evidence remains controlled by a party to the dispute. It cannot independently establish which version existed first.</p>
+    <div className="recourse-next"><div><span className="kicker">TCrypt handoff</span><p>{receipt?.tcrypt ? `${receipt.tcrypt.fields.length} protected fields completed an exact mask/unmask round trip; the proof view retains tokens and commitments.` : "TCrypt is fail-closed until a current contract is configured."}</p><code>{receipt?.tcrypt ? short(receipt.tcrypt.protectedHash, 18) : "not recorded"}</code></div><div><span className="kicker">Cerebrum authority</span><p>{receipt?.cerebrum ? `${receipt.cerebrum.status} at ${receipt.cerebrum.checkpoint}; recourse cannot auto-decide liability.` : "Cerebrum checkpoint is fail-closed until a current StepAgent is configured."}</p><code>{receipt?.cerebrum?.flowId ?? "not recorded"}</code></div></div>
+    <div className="recourse-next"><div><span className="kicker">PII boundary</span><p>No passport number or raw card data is placed in the receipt. Purpose-bound grant and authority references remain compartmentalized.</p></div><div><span className="kicker">Enterprise parallel</span><p>The same receipt pattern exposes later substitution after an agent exports restricted files or publishes an unauthorized website change.</p></div></div>
+    <p className="receipt-scope">A receipt establishes a testable commitment, identity, sequence, and integrity verdict. It does not prove every source fact or automatically decide liability or compel a refund.</p>
   </section>;
 }
