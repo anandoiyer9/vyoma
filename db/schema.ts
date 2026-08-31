@@ -107,7 +107,7 @@ export const flightOffers = sqliteTable("flight_offers", {
   detailJson: text("detail_json").notNull(),
   offerHash: text("offer_hash").notNull(),
   fetchedAt: text("fetched_at").notNull(),
-}, (table) => [index("offers_mission_idx").on(table.missionId), uniqueIndex("offers_provider_id_uq").on(table.provider, table.providerOfferId)]);
+}, (table) => [index("offers_mission_idx").on(table.missionId), uniqueIndex("offers_mission_provider_id_uq").on(table.missionId, table.provider, table.providerOfferId)]);
 
 export const tripPlans = sqliteTable("trip_plans", {
   id: text("id").primaryKey(),
