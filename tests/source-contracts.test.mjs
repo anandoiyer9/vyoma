@@ -60,18 +60,17 @@ test("recourse traces installed-agent intent drift without passport or card disc
   assert.match(workflow, /single_use_authority_replay/);
   assert.match(workflow, /containsPassportNumber:\s*false/);
   assert.match(workflow, /containsPaymentCredentials:\s*false/);
-  assert.match(ui, /Mainstream agent log/);
-  assert.match(ui, /Weilliptic receipt/);
-  assert.match(ui, /does not automatically decide liability/i);
+  assert.match(ui, /Operator-held case file/);
+  assert.match(ui, /Independent receipt/);
+  assert.match(ui, /cannot independently establish/i);
 });
 
-test("Weilliptic receipt path signs commitments and distinguishes submission from finality", async () => {
-  const source = await read("lib/weilliptic.ts");
-  assert.match(source, /vyoma-agent-recourse-receipt@1\.0\.0/);
-  assert.match(source, /secp256k1\.sign/);
-  assert.match(source, /x-non-blocking/);
-  assert.match(source, /transactionTicket/);
-  assert.match(source, /status:\s*finalized\s*\?\s*"Finalized"\s*:\s*"Submitted"/);
-  assert.match(source, /contains_payment_credentials:\s*false/);
-  assert.doesNotMatch(source, /secret_key\s*[:=]\s*["'][0-9a-f]{32,}/i);
+test("mainstream case file is persistently mutable and has no external witness", async () => {
+  const workflow = await read("lib/workflow.ts");
+  const schema = await read("db/schema.ts");
+  assert.match(schema, /operator_case_files/);
+  assert.match(workflow, /rewriteOperatorCaseFile/);
+  assert.match(workflow, /controllerAssertion/);
+  assert.match(workflow, /rewritten:\s*true/);
+  await assert.rejects(read("lib/weilliptic.ts"));
 });

@@ -12,7 +12,7 @@ Immediately before payment, Vyoma revalidates the selected offer. A price, route
 
 The primary recourse scenario follows an independently installed travel assistant. A corrupted agent-to-agent handoff turns a $900 trip ceiling into $9,000 and broadens a no-self-transfer constraint. The agent issues a $6,740 nonrefundable ticket. Vyoma connects the traveler’s original intent, the divergent handoff, the exact agent release/runtime instance, the one-off approval, and the challenged action into a portable case for the airline, payment provider, agent publisher, or adjudicator.
 
-The full case remains selectively disclosable off-chain. Weilliptic receives cryptographic commitments—not passport or card data. A submitted receipt transaction is shown as pending; only a finalized WeilChain receipt is described as immutable outside the agent maker’s system.
+This `main` branch deliberately represents capable mainstream automation. The agent publisher controls the case file and logs. The Recourse workbench performs a real database rewrite so the publisher’s narrative replaces the traveler’s narrative and receives a new, internally consistent hash. With no independent witness, the application cannot prove which version existed first. The `weilliptic` branch closes that gap with protected handoffs, Cerebrum controls, and independently verifiable receipts.
 
 ## Real system boundaries
 
@@ -20,7 +20,7 @@ The full case remains selectively disclosable off-chain. Weilliptic receives cry
 - **Duffel** is the live flight-offer and airline-order adapter. Live ordering is separately capability-gated and requires an encrypted, non-synthetic passenger profile.
 - **Stripe Checkout** accepts payment only after exact approval and accepted provider revalidation. Only signature-verified webhooks can mark payment complete.
 - **Cloudflare D1 and R2** hold workflow state, typed handoffs, provider offers, restricted evidence, and encrypted passenger profiles.
-- **Weilliptic receipts** bind the installed-agent release, authority, divergent handoff, challenged action, and case-package hashes to a wallet-signed transaction.
+- **Operator case files** persist the installed-agent release, authority, divergent handoff, challenged action, and case package while making the mainstream custody weakness directly testable.
 - **Deterministic code** calculates money and policy. An LLM cannot approve, reprice, charge, or mark a flight booked.
 
 The default Tokyo scenario is a versioned evidence fixture. It is not live inventory and never claims a real ticket was issued. Missing providers fail closed rather than inventing success.
@@ -30,7 +30,7 @@ The default Tokyo scenario is a versioned evidence fixture. It is not live inven
 - **Trip** — mandate, recommended itinerary, offer comparison, true cost, approval, revalidation, and payment.
 - **Agent network** — bounded agents, authority contracts, task state, and typed inter-agent messages.
 - **Evidence** — committed provider offers, R2 objects, hash-linked audit events, and chain verification.
-- **Recourse** — the traveler-versus-agent-publisher case, plus fare, baggage, origin, and payment/order reconstructions.
+- **Recourse** — the traveler-versus-agent-publisher case, a persisted vendor-log rewrite, and fare, baggage, origin, and payment/order reconstructions.
 
 ## Local development
 

@@ -29,8 +29,7 @@ flowchart LR
   D1 --> E[Evidence and incidents]
   E --> R2[(Restricted R2 objects)]
   Installed[Installed travel assistant] --> O
-  E --> Receipt[Weilliptic receipt transaction]
-  Receipt --> Weil[(WeilChain)]
+  E --> CaseFile[Operator-controlled case file]
 ```
 
 ## Purchase state machine
@@ -70,4 +69,4 @@ Material state changes append canonical JSON audit events chained by SHA-256. Pr
 
 For `installed_agent_intent_drift`, the investigator produces `vyoma.recourse-package.v1`. It binds the traveler’s position, installed-agent publisher/version/release/runtime identity, original offer-and-plan authority, divergent-handoff hash, challenged-action hash, findings object, and application event hash. The confidential package remains in R2.
 
-`vyoma-agent-recourse-receipt@1.0.0` submits selected commitments to the Weilliptic Auditor applet with the designated wallet. `Submitted` and `Finalized` are deliberately different states: no UI or API may call the commitment immutable without block and batch finality metadata. The receipt makes later package substitution detectable; it does not establish that every asserted fact is true or determine liability.
+The operator persists one current case-file row per incident. The Recourse workbench can rewrite that row, narrative, payload, and hash. This is intentional: an internally consistent operator database is useful for operations but is not independent evidence in a traveler-versus-agent-maker dispute. The `weilliptic` branch adds the external proof layer.

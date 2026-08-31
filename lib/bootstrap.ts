@@ -30,9 +30,9 @@ const schemaStatements = [
   `CREATE TABLE IF NOT EXISTS audit_events (id integer PRIMARY KEY AUTOINCREMENT NOT NULL, mission_id text NOT NULL REFERENCES missions(id), sequence integer NOT NULL, actor_type text NOT NULL, actor_id text NOT NULL, action text NOT NULL, payload_json text NOT NULL, previous_hash text, event_hash text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS audit_mission_sequence_uq ON audit_events (mission_id, sequence)`,
   `CREATE TABLE IF NOT EXISTS incidents (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), kind text NOT NULL, status text NOT NULL, summary text NOT NULL, findings_json text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS weilliptic_receipts (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), incident_id text NOT NULL REFERENCES incidents(id), receipt_version text NOT NULL, subject_hash text NOT NULL, wallet_address text, chain_status text NOT NULL, transaction_ticket text, block_height integer, batch_id text, tx_index integer, chain_result_hash text, failure_code text, recorded_at text, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS weilliptic_receipts_incident_uq ON weilliptic_receipts (incident_id)`,
-  `CREATE INDEX IF NOT EXISTS weilliptic_receipts_mission_idx ON weilliptic_receipts (mission_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS operator_case_files (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), incident_id text NOT NULL REFERENCES incidents(id), controller text NOT NULL, narrative text NOT NULL, payload_json text NOT NULL, current_hash text NOT NULL, revision integer DEFAULT 1 NOT NULL, rewritten integer DEFAULT false NOT NULL, updated_at text DEFAULT CURRENT_TIMESTAMP NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS operator_case_files_incident_uq ON operator_case_files (incident_id)`,
+  `CREATE INDEX IF NOT EXISTS operator_case_files_mission_idx ON operator_case_files (mission_id, created_at)`,
 ];
 
 const agents = [

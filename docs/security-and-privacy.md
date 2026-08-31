@@ -30,4 +30,4 @@ Before opening access beyond a private owner deployment, add tenant-scoped autho
 
 An installed assistant is treated as a separate, versioned principal. Its publisher, release commitment, install reference, runtime instance, and granted permissions are captured before evaluating the challenged booking. This matters when the user did not build the agent and the agent maker controls the ordinary logs.
 
-The receipt payload excludes passport numbers, passenger contact details, PAN/CVC, payment tokens, and chain-of-thought. It commits only hashes and non-secret case references. The Weilliptic wallet export is available only to server runtime code and must be stored as a hosted secret. Submission does not equal finality, and finality does not equal fault or an automatic right to refund.
+This branch loads no wallet and sends no case commitment to an external receipt system. Its hashes and audit events remain under application-operator control. The UI therefore makes no immutability or non-repudiation claim.

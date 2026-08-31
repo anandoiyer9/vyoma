@@ -233,20 +233,16 @@ export const incidents = sqliteTable("incidents", {
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
-export const weillipticReceipts = sqliteTable("weilliptic_receipts", {
+export const operatorCaseFiles = sqliteTable("operator_case_files", {
   id: text("id").primaryKey(),
   missionId: text("mission_id").notNull().references(() => missions.id),
   incidentId: text("incident_id").notNull().references(() => incidents.id),
-  receiptVersion: text("receipt_version").notNull(),
-  subjectHash: text("subject_hash").notNull(),
-  walletAddress: text("wallet_address"),
-  chainStatus: text("chain_status").notNull(),
-  transactionTicket: text("transaction_ticket"),
-  blockHeight: integer("block_height"),
-  batchId: text("batch_id"),
-  txIndex: integer("tx_index"),
-  chainResultHash: text("chain_result_hash"),
-  failureCode: text("failure_code"),
-  recordedAt: text("recorded_at"),
+  controller: text("controller").notNull(),
+  narrative: text("narrative").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  currentHash: text("current_hash").notNull(),
+  revision: integer("revision").notNull().default(1),
+  rewritten: integer("rewritten", { mode: "boolean" }).notNull().default(false),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
-}, (table) => [uniqueIndex("weilliptic_receipts_incident_uq").on(table.incidentId), index("weilliptic_receipts_mission_idx").on(table.missionId, table.createdAt)]);
+}, (table) => [uniqueIndex("operator_case_files_incident_uq").on(table.incidentId), index("operator_case_files_mission_idx").on(table.missionId, table.createdAt)]);

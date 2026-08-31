@@ -10,7 +10,6 @@ import { createDuffelOrder } from "./provider";
 import { runtimeEnv } from "./runtime-env";
 import { readPassengerProfile } from "./vault";
 import { revalidateMission } from "./workflow";
-import { weillipticConfigured } from "./weilliptic";
 
 export class PaymentError extends Error {
   constructor(public readonly code: string, message: string) { super(message); this.name = "PaymentError"; }
@@ -20,9 +19,9 @@ export async function runtimeStatus(): Promise<RuntimeStatus> {
   const env = runtimeEnv();
   try {
     await ensureDatabase();
-    return { database: "ready", openai: env.OPENAI_API_KEY ? "configured" : "not_configured", duffel: env.DUFFEL_ACCESS_TOKEN ? "configured" : "not_configured", stripe: env.STRIPE_SECRET_KEY ? "configured" : "not_configured", ordering: env.VYOMA_ORDERING_ENABLED === "true" ? "enabled" : "disabled", weilliptic: weillipticConfigured() ? "configured" : "not_configured", model: env.OPENAI_MODEL || "gpt-5.6-sol" };
+    return { database: "ready", openai: env.OPENAI_API_KEY ? "configured" : "not_configured", duffel: env.DUFFEL_ACCESS_TOKEN ? "configured" : "not_configured", stripe: env.STRIPE_SECRET_KEY ? "configured" : "not_configured", ordering: env.VYOMA_ORDERING_ENABLED === "true" ? "enabled" : "disabled", model: env.OPENAI_MODEL || "gpt-5.6-sol" };
   } catch {
-    return { database: "unavailable", openai: env.OPENAI_API_KEY ? "configured" : "not_configured", duffel: env.DUFFEL_ACCESS_TOKEN ? "configured" : "not_configured", stripe: env.STRIPE_SECRET_KEY ? "configured" : "not_configured", ordering: env.VYOMA_ORDERING_ENABLED === "true" ? "enabled" : "disabled", weilliptic: weillipticConfigured() ? "configured" : "not_configured", model: env.OPENAI_MODEL || "gpt-5.6-sol" };
+    return { database: "unavailable", openai: env.OPENAI_API_KEY ? "configured" : "not_configured", duffel: env.DUFFEL_ACCESS_TOKEN ? "configured" : "not_configured", stripe: env.STRIPE_SECRET_KEY ? "configured" : "not_configured", ordering: env.VYOMA_ORDERING_ENABLED === "true" ? "enabled" : "disabled", model: env.OPENAI_MODEL || "gpt-5.6-sol" };
   }
 }
 
