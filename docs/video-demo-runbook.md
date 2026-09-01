@@ -1,9 +1,9 @@
 # Vyoma mainstream versus Weilliptic video
 
-This workflow records two isolated, live Vyoma branches side by side. Both lanes create the same Tokyo mission, execute the same bounded agents, persist the same typed handoffs, record the same traveler authority, build the same corrupted-handoff case, and rewrite the same operator-held case file.
+This workflow records two isolated, live Vyoma branches side by side. Both lanes create the same Tokyo mission, execute the same bounded agents, persist the same typed handoffs, record the same traveler authority, build the same corrupted-handoff case, and rewrite the same provider-held case file.
 
-- **Left — `main`:** application-controlled logs and hashes, with no independent receipt.
-- **Right — `weilliptic`:** the original case commitment is submitted with the designated wallet and retained separately, so the rewritten case becomes a visible mismatch.
+- **Left — `main`:** the provider saves a new revision and a fresh internally valid hash.
+- **Right — `weilliptic`:** live TCrypt protects sensitive traveler fields, Cerebrum holds for the traveler’s remedy decision, and a finalized receipt preserves the original commitment so the rewritten case becomes a visible mismatch.
 
 The recording scripts use real browser interactions and assert branch parity, receipt isolation, and the final tamper verdict before keeping the raw footage.
 
@@ -37,15 +37,15 @@ The wallet file remains outside Git and its contents must never be printed or re
 cd scripts/video
 npm ci
 npm run preflight
-npm run record -- ../../outputs/videos/vyoma-dual-recourse-2026-08-31
+npm run record -- ../../outputs/videos/vyoma-dual-recourse-2026-09-01
 cd ../..
 scripts/video/synthesize-local-narration.sh
 scripts/video/render-dual-recourse.sh
-scripts/video/verify-rendered-video.sh outputs/videos/vyoma-dual-recourse-2026-08-31/Vyoma-Mainstream-vs-Weilliptic-Receipts-HD.mp4
+scripts/video/verify-rendered-video.sh outputs/videos/vyoma-dual-recourse-2026-09-01/Vyoma-Mainstream-vs-Weilliptic-Receipts-HD.mp4
 ```
 
 Set `VIDEO_VOICE`, `VIDEO_VOICE_RATE`, `CHROME_EXECUTABLE`, or `VYOMA_FFMPEG_BIN` to override local media defaults. Generated raw recordings, audio, posters, contact sheets, and MP4 files stay under ignored `outputs/videos/`.
 
 ## Proof boundary
 
-The film distinguishes submission from finality and describes only finalized chain evidence as immutable. A receipt establishes a testable commitment, actor identity, sequence, and integrity result; it does not independently prove every source fact, decide liability, or compel a remedy. TCrypt and Cerebrum remain separate contract-gated capabilities: TCrypt protects selected inter-agent fields, Cerebrum persists human authority, and the Auditor records the receipt.
+The film describes only finalized chain evidence as immutable. A receipt establishes a testable commitment, actor identity, sequence, and integrity result; it does not independently prove every source fact, decide liability, or compel a remedy. TCrypt protects selected inter-agent fields, Cerebrum persists the traveler’s remedy decision, and the Auditor records the independent receipt. Platform explanations belong in narration and video overlays; the recorded product UI remains customer-facing.

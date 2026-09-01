@@ -1,21 +1,17 @@
-This is Vyoma, a working flight-commerce application, running the same trip mission in two architectures: mainstream evidence on the left, and Weilliptic-backed evidence on the right.
+This is Vyoma, a working flight-commerce application. The same Tokyo mission is running side by side: mainstream evidence on the left, and Weilliptic-backed evidence on the right.
 
-On both sides, the traveler asks for a Bay Area to Tokyo trip under nine hundred dollars, with one checked bag, protected connections, and no self-transfers, separate tickets, hidden-city routes, or throwaway ticketing. Twelve bounded agents search provider offers, test fare rules, calculate the whole-trip cost, rank viable itineraries, and exchange typed, purpose-limited handoffs. The traveler approves one offer boundary. Payment and airline ordering remain outside agent discretion.
+The traveler asks for a Bay Area to Tokyo trip under nine hundred dollars, with one checked bag, protected connections, and no self-transfers, separate tickets, hidden-city routes, or throwaway ticketing. Twelve bounded agents search offers, test fare rules, calculate the whole-trip cost, and exchange purpose-limited handoffs. The traveler alone approves one offer boundary; payment and airline ordering remain outside agent discretion.
 
-The travel workflow is identical. The difference emerges when the traveler challenges an agent’s action.
+Then an independently installed travel assistant receives an altered handoff. The nine-hundred-dollar limit becomes nine thousand dollars, self-transfer permission is broadened, and the agent issues a six-thousand-seven-hundred-forty-dollar nonrefundable ticket.
 
-An independently installed travel assistant receives a corrupted handoff. The nine-hundred-dollar limit becomes nine thousand dollars, self-transfer permission is broadened, and the agent issues a six-thousand-seven-hundred-forty-dollar nonrefundable ticket. Vyoma reconstructs the installed release, original authority, altered handoff, challenged booking, and policy violations.
+Both versions reconstruct the installed agent, original authority, changed handoff, challenged booking, and policy violations. On the left, Vyoma stores a useful provider-managed case history with a valid hash. But the provider is also a party to the dispute.
 
-On the left, the operator’s timeline, evidence objects, and hashes are valuable controls. But the agent maker still administers that evidence. It can rewrite the case narrative, calculate a new hash, and present a different internally consistent record. The traveler cannot independently prove which version came first.
+On the right, TCrypt protects sensitive traveler fields as agents exchange them; passport and payment details stay out of the case record. Cerebrum pauses the remedy at the traveler boundary and resumes only when the traveler chooses to void the ticket.
 
-On the right, a wallet-signed Weilliptic receipt submission commits the agent release, original authority, divergent handoff, challenged action, and original case hash. Passport numbers and raw payment data are not included. Once finalized on Weil, that independently held commitment is immutable.
+Most importantly, a finalized Weilliptic receipt preserves the original case commitment outside the provider’s logs.
 
-Now let the vendor rewrite the same database row on both sides.
+Now the vendor rewrites the same database row. The mainstream app accepts revision two and its fresh local hash. Its current record still passes its own integrity check. The Weilliptic receipt still carries the original hash, so the mismatch immediately exposes the substitution.
 
-The mainstream application accepts the new story and its new local hash. The custody dispute remains unresolved. The signed Weilliptic commitment still carries the original hash. The rewritten file no longer matches, and the substitution is exposed.
+The receipt does not decide who owes a refund. It gives the traveler, agent maker, airline, payment provider, and reviewer shared evidence of what was committed before the dispute.
 
-TCrypt is the contract-gated protection boundary for sensitive inter-agent fields. Cerebrum provides the durable human-review checkpoint. The Auditor receipt is the independent integrity record; these are complementary controls, not interchangeable labels.
-
-A receipt does not decide who owes a refund. It establishes the evidence needed for a traveler, vendor, airline, payment provider, or reviewer to evaluate the dispute from a trustworthy history.
-
-On the left, Vyoma can show what its systems currently log. On the right, Vyoma can prove when that story no longer matches the original commitment. The difference is Weilliptic.
+On the left, Vyoma shows what the provider currently records. On the right, it can prove when that story no longer matches the original. The difference is Weilliptic.

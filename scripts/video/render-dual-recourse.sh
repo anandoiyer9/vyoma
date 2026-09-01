@@ -3,7 +3,7 @@ set -eu
 
 script_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repository_root=$(CDPATH= cd -- "$script_directory/../.." && pwd)
-output_directory=${1:-"$repository_root/outputs/videos/vyoma-dual-recourse-2026-08-31"}
+output_directory=${1:-"$repository_root/outputs/videos/vyoma-dual-recourse-2026-09-01"}
 narration_file=${2:-"$output_directory/vyoma-narration.mp3"}
 output_file=${3:-"$output_directory/Vyoma-Mainstream-vs-Weilliptic-Receipts-HD.mp4"}
 ffmpeg_bin=${VYOMA_FFMPEG_BIN:-/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg}
