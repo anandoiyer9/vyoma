@@ -22,6 +22,18 @@ const localBindingConfig = {
       process.env.WEILLIPTIC_SENTINEL_URL ?? "https://sentinel.weilliptic.ai",
     WEILLIPTIC_AUDITOR_SERVICE_NAME:
       process.env.WEILLIPTIC_AUDITOR_SERVICE_NAME ?? "auditor",
+    ...(process.env.WEILLIPTIC_AUDITOR_CONTRACT_ID
+      ? { WEILLIPTIC_AUDITOR_CONTRACT_ID: process.env.WEILLIPTIC_AUDITOR_CONTRACT_ID }
+      : {}),
+    ...(process.env.WEILLIPTIC_TCRYPT_CONTRACT_ID
+      ? { WEILLIPTIC_TCRYPT_CONTRACT_ID: process.env.WEILLIPTIC_TCRYPT_CONTRACT_ID }
+      : {}),
+    ...(process.env.WEILLIPTIC_CEREBRUM_STEP_AGENT_CONTRACT_ID
+      ? { WEILLIPTIC_CEREBRUM_STEP_AGENT_CONTRACT_ID: process.env.WEILLIPTIC_CEREBRUM_STEP_AGENT_CONTRACT_ID }
+      : {}),
+    ...(process.env.WEILLIPTIC_CEREBRUM_NAMESPACE
+      ? { WEILLIPTIC_CEREBRUM_NAMESPACE: process.env.WEILLIPTIC_CEREBRUM_NAMESPACE }
+      : {}),
   },
   d1_databases: d1
     ? [

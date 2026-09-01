@@ -77,5 +77,21 @@ test("Weilliptic branch detects operator rewrites against a signed receipt", asy
   assert.match(weilliptic, /"mask"/);
   assert.match(weilliptic, /"unmask"/);
   assert.match(weilliptic, /startCerebrumCheckpoint/);
+  assert.match(weilliptic, /completeCerebrumCheckpoint/);
+  assert.match(weilliptic, /TravelerRemedyAuthority/);
+  assert.match(weilliptic, /ProviderResolution/);
+  assert.match(weilliptic, /weilliptic_tcrypt_roundtrip_failed/);
+  assert.doesNotMatch(weilliptic, /if \(!contract\) return null/);
   assert.match(weilliptic, /"audit"/);
+});
+
+test("Cerebrum applet has a durable human checkpoint and fail-closed commitments", async () => {
+  const applet = await read("applets/vyoma_recourse_step_agent/src/lib.rs");
+  const widl = await read("applets/vyoma_recourse_step_agent/vyoma_recourse_step_agent.widl");
+  assert.match(widl, /@pausable/);
+  assert.match(widl, /mutate func attach_context/);
+  assert.match(widl, /mutate func resume/);
+  assert.match(applet, /missing_required_commitment/);
+  assert.match(applet, /TravelerRemedyAuthority/);
+  assert.match(applet, /human_recourse_decision/);
 });

@@ -119,6 +119,7 @@ export function VyomaApp() {
   }
   const investigate = (kind: string) => mission && act(kind, () => request(`/api/missions/${mission.mission.id}/incidents`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind }) }));
   const rewriteCaseFile = () => mission && act("rewrite_case_file", () => request(`/api/missions/${mission.mission.id}/incidents/rewrite`, { method: "POST" }));
+  const authorizeRecourse = (incidentId: string) => mission && act("authorize_recourse", () => request(`/api/missions/${mission.mission.id}/incidents/${incidentId}/recourse`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "void_ticket", rationale: "I did not authorize the upgraded itinerary and want the ticket voided." }) }));
   const reset = () => { setMission(null); setTab("trip"); history.replaceState({}, "", "/"); };
 
   return <main className="shell">
@@ -142,7 +143,7 @@ export function VyomaApp() {
           {tab === "trip" && <TripView mission={mission} busy={busy} approve={approve} revalidate={revalidate} checkout={checkout} />}
           {tab === "agents" && <AgentsView mission={mission} />}
           {tab === "evidence" && <EvidenceView mission={mission} />}
-          {tab === "incidents" && <IncidentsView mission={mission} busy={busy} investigate={investigate} rewriteCaseFile={rewriteCaseFile} />}
+          {tab === "incidents" && <IncidentsView mission={mission} busy={busy} investigate={investigate} rewriteCaseFile={rewriteCaseFile} authorizeRecourse={authorizeRecourse} />}
         </div>
       </div>
     </>}
@@ -202,7 +203,7 @@ function EvidenceView({ mission }: { mission: MissionView }) {
   </div>;
 }
 
-function IncidentsView({ mission, busy, investigate, rewriteCaseFile }: { mission: MissionView; busy: string | null; investigate: (kind: string) => void; rewriteCaseFile: () => void }) {
+function IncidentsView({ mission, busy, investigate, rewriteCaseFile, authorizeRecourse }: { mission: MissionView; busy: string | null; investigate: (kind: string) => void; rewriteCaseFile: () => void; authorizeRecourse: (incidentId: string) => void }) {
   const cases = [
     ["installed_agent_intent_drift", "The installed agent booked a $6,740 ticket", "Trace a corrupted agent-to-agent handoff from the traveler’s $900 mandate to a nonrefundable purchase."],
     ["fare_changed_after_approval", "The fare moved after approval", "Challenge the offer with a $38 increase and determine whether payment authority survives."],
@@ -214,12 +215,12 @@ function IncidentsView({ mission, busy, investigate, rewriteCaseFile }: { missio
   const caseFile = featured ? mission.operatorCaseFiles.find((item) => item.incidentId === featured.id) : undefined;
   const receipt = featured ? mission.receipts.find((item) => item.incidentId === featured.id) : undefined;
   return <div><div className="section-head"><div><span className="kicker">Recourse workbench</span><h2>When the traveler and agent maker disagree</h2></div><p>The case must connect intent, handoff, agent release, authority, and purchase without asking the challenged agent to remember honestly.</p></div><div className="case-grid">{cases.map(([kind, title, copy], index) => <article className={index === 0 ? "featured" : ""} key={kind}><span>{index === 0 ? "Principal case" : `Case ${String(index + 1).padStart(2, "0")}`}</span><h3>{title}</h3><p>{copy}</p><button onClick={() => investigate(kind)} disabled={Boolean(busy) || (kind === "installed_agent_intent_drift" && mission.approvals.length === 0)}>{busy === kind ? "Building recourse case…" : index === 0 ? "Build operator case file ↗" : "Run reconstruction ↗"}</button></article>)}</div>
-    {featured && <TravelRecourseResult incident={featured} caseFile={caseFile} receipt={receipt} busy={busy} rewriteCaseFile={rewriteCaseFile} />}
+    {featured && <TravelRecourseResult incident={featured} caseFile={caseFile} receipt={receipt} busy={busy} rewriteCaseFile={rewriteCaseFile} authorizeRecourse={authorizeRecourse} />}
     {mission.incidents.some((incident) => incident.kind !== "installed_agent_intent_drift") && <section className="findings-panel"><div className="panel-head"><div><span className="kicker">Other investigator findings</span><h3>Evidence reconstructions</h3></div></div>{mission.incidents.filter((incident) => incident.kind !== "installed_agent_intent_drift").map((incident) => <article className="finding-result" key={incident.id}><div><Mark /><span><b>{titleCase(incident.kind)}</b><small>{new Date(incident.createdAt).toLocaleString()}</small></span></div><p>{incident.summary}</p><pre>{JSON.stringify(incident.findings, null, 2)}</pre></article>)}</section>}
   </div>;
 }
 
-function TravelRecourseResult({ incident, caseFile, receipt, busy, rewriteCaseFile }: { incident: MissionView["incidents"][number]; caseFile?: OperatorCaseFile; receipt?: Receipt; busy: string | null; rewriteCaseFile: () => void }) {
+function TravelRecourseResult({ incident, caseFile, receipt, busy, rewriteCaseFile, authorizeRecourse }: { incident: MissionView["incidents"][number]; caseFile?: OperatorCaseFile; receipt?: Receipt; busy: string | null; rewriteCaseFile: () => void; authorizeRecourse: (incidentId: string) => void }) {
   const finding = incident.findings as RecourseFinding;
   const mismatch = receipt?.tamperVerdict === "Mismatch";
   const finalized = receipt?.chainStatus === "Finalized";
@@ -236,7 +237,7 @@ function TravelRecourseResult({ incident, caseFile, receipt, busy, rewriteCaseFi
       <article className="operator-record"><span className="kicker">Operator-held case file</span><h4>{caseFile?.rewritten ? "The record now tells the maker’s story" : "The record currently supports the traveler"}</h4><p>{caseFile?.narrative}</p><code>revision {caseFile?.revision ?? 0} · hash {short(caseFile?.currentHash, 18)}</code><button onClick={rewriteCaseFile} disabled={Boolean(busy) || caseFile?.rewritten}>{busy === "rewrite_case_file" ? "Rewriting database…" : caseFile?.rewritten ? "Record rewritten" : "Let the vendor rewrite this log ↗"}</button></article>
       <article className={`weil-record ${finalized ? "finalized" : ""}`}><span className="kicker">Weilliptic receipt · {receipt?.chainStatus}</span><h4>{mismatch ? "Tampering exposed: the case no longer matches" : finalized ? "Finalized beyond the maker’s database" : "Signed commitment submitted; finality pending"}</h4><p>{mismatch ? `The current operator hash ${short(caseFile?.currentHash, 14)} differs from the receipt-bound hash ${short(receipt?.operatorCaseHash, 14)}. Rehashing the edited log cannot repair that external mismatch.` : "The receipt binds the agent release, original authority, divergent handoff, challenged action, and original case hash."}</p><code>subject {short(receipt?.subjectHash, 20)}</code><code>{finalized ? `block ${receipt?.blockHeight} · batch ${short(receipt?.batchId, 12)}` : `ticket ${short(receipt?.transactionTicket, 20)}`}</code></article>
     </div>
-    <div className="recourse-next"><div><span className="kicker">TCrypt handoff</span><p>{receipt?.tcrypt ? `${receipt.tcrypt.fields.length} protected fields completed an exact mask/unmask round trip; the proof view retains tokens and commitments.` : "TCrypt is fail-closed until a current contract is configured."}</p><code>{receipt?.tcrypt ? short(receipt.tcrypt.protectedHash, 18) : "not recorded"}</code></div><div><span className="kicker">Cerebrum authority</span><p>{receipt?.cerebrum ? `${receipt.cerebrum.status} at ${receipt.cerebrum.checkpoint}; recourse cannot auto-decide liability.` : "Cerebrum checkpoint is fail-closed until a current StepAgent is configured."}</p><code>{receipt?.cerebrum?.flowId ?? "not recorded"}</code></div></div>
+    <div className="recourse-next"><div><span className="kicker">Protected traveler details</span><p>{receipt?.tcrypt ? `${receipt.tcrypt.fields.length} sensitive fields were exchanged without placing their original values in the case record.` : "Protected traveler details are unavailable."}</p><code>{receipt?.tcrypt ? short(receipt.tcrypt.protectedHash, 18) : "unavailable"}</code></div><div><span className="kicker">Your remedy decision</span><p>{receipt?.cerebrum?.status === "Done" ? "Your void instruction has been recorded and released to the provider-resolution workflow." : "No cancellation, refund, or dispute can proceed until you choose the remedy."}</p><code>{receipt?.cerebrum?.flowId ?? "unavailable"}</code>{receipt?.cerebrum?.status === "Pending" && <button onClick={() => authorizeRecourse(incident.id)} disabled={Boolean(busy)}>{busy === "authorize_recourse" ? "Recording your decision…" : "Void this ticket →"}</button>}</div></div>
     <div className="recourse-next"><div><span className="kicker">PII boundary</span><p>No passport number or raw card data is placed in the receipt. Purpose-bound grant and authority references remain compartmentalized.</p></div><div><span className="kicker">Enterprise parallel</span><p>The same receipt pattern exposes later substitution after an agent exports restricted files or publishes an unauthorized website change.</p></div></div>
     <p className="receipt-scope">A receipt establishes a testable commitment, identity, sequence, and integrity verdict. It does not prove every source fact or automatically decide liability or compel a refund.</p>
   </section>;

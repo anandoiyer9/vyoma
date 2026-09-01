@@ -23,6 +23,9 @@ npm ci
 WEILLIPTIC_ACCOUNT_EXPORT="$(cat /Users/anandr/Downloads/Vistara-Wallets/Manu-EngineeringDirector-Vistara.wc)" \
 WEILLIPTIC_SENTINEL_URL=https://sentinel.weilliptic.ai \
 WEILLIPTIC_AUDITOR_CONTRACT_ID=aaaaaa4rintgvrrdsjkz4funp535bni4k4oiapl4fdkekimmal5zxmmu6y \
+WEILLIPTIC_TCRYPT_CONTRACT_ID=aaaaaayu6vicbqephwgh3or7mflnhj44tl3dzyrot32lt5da7fpsyyach4 \
+WEILLIPTIC_CEREBRUM_STEP_AGENT_CONTRACT_ID=aaaaaa3kgqxr273qckfuyu25vyuznfeisf7ps44fq5otvrvbjggku23iry \
+WEILLIPTIC_CEREBRUM_NAMESPACE=vyoma-recourse-v3 \
 npm run dev -- --host 127.0.0.1 --port 4421
 ```
 
