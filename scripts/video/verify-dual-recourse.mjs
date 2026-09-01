@@ -2,8 +2,8 @@
 
 import process from "node:process";
 
-const conventionalUrl = process.env.VYOMA_CONVENTIONAL_URL ?? "http://127.0.0.1:4420";
-const weillipticUrl = process.env.VYOMA_WEILLIPTIC_URL ?? "http://127.0.0.1:4421";
+const conventionalUrl = process.env.VYOMA_CONVENTIONAL_URL ?? "http://localhost:4420";
+const weillipticUrl = process.env.VYOMA_WEILLIPTIC_URL ?? "http://localhost:4421";
 
 async function get(base, path) {
   const response = await fetch(`${base}${path}`);

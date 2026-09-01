@@ -10,8 +10,8 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
 const outputDirectory = path.resolve(process.argv[2] ?? path.join(repositoryRoot, "outputs", "videos", "vyoma-dual-recourse-2026-08-31"));
 const chromeExecutable = process.env.CHROME_EXECUTABLE ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const leftUrl = process.env.VYOMA_CONVENTIONAL_URL ?? "http://127.0.0.1:4420/";
-const rightUrl = process.env.VYOMA_WEILLIPTIC_URL ?? "http://127.0.0.1:4421/";
+const leftUrl = process.env.VYOMA_CONVENTIONAL_URL ?? "http://localhost:4420/";
+const rightUrl = process.env.VYOMA_WEILLIPTIC_URL ?? "http://localhost:4421/";
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 async function installRecordingStyles(page) {
@@ -61,6 +61,8 @@ left.setDefaultTimeout(40_000);
 right.setDefaultTimeout(40_000);
 const leftVideo = left.video();
 const rightVideo = right.video();
+let leftPath;
+let rightPath;
 
 try {
   await Promise.all([left.goto(leftUrl, { waitUntil: "networkidle" }), right.goto(rightUrl, { waitUntil: "networkidle" })]);
@@ -129,7 +131,7 @@ try {
     right.getByRole("heading", { name: "Traveler vs. installed agent publisher" }).waitFor(),
   ]);
   const [leftCase, rightCase] = await Promise.all([missionView(left), missionView(right)]);
-  if (leftCase.receipts.length !== 0) throw new Error("The conventional lane leaked a receipt");
+  if ((leftCase.receipts ?? []).length !== 0) throw new Error("The conventional lane leaked a receipt");
   if (rightCase.receipts.length !== 1 || !rightCase.receipts[0].transactionTicket) throw new Error("The Weilliptic lane did not persist its receipt ticket");
   await Promise.all([reveal(left.locator(".case-sequence")), reveal(right.locator(".case-sequence"))]);
   await delay(12_000);
@@ -145,7 +147,7 @@ try {
     right.getByText("Tampering exposed: the case no longer matches", { exact: true }).waitFor(),
   ]);
   const [leftAfter, rightAfter] = await Promise.all([missionView(left), missionView(right)]);
-  if (!leftAfter.operatorCaseFiles[0]?.rewritten || leftAfter.receipts.length !== 0) throw new Error("The conventional rewrite test did not remain receipt-free");
+  if (!leftAfter.operatorCaseFiles[0]?.rewritten || (leftAfter.receipts ?? []).length !== 0) throw new Error("The conventional rewrite test did not remain receipt-free");
   if (rightAfter.receipts[0]?.tamperVerdict !== "Mismatch" || rightAfter.receipts[0]?.operatorCaseHash === rightAfter.operatorCaseFiles[0]?.currentHash) throw new Error("The Weilliptic receipt did not expose the rewritten case hash");
   await Promise.all([focus(left.locator(".record-contrast")), focus(right.locator(".record-contrast"))]);
   await delay(24_000);
@@ -153,10 +155,11 @@ try {
   await delay(8_000);
 } finally {
   await Promise.all([left.close(), right.close()]);
+  [leftPath, rightPath] = await Promise.all([leftVideo.path(), rightVideo.path()]);
   await Promise.all([leftContext.close(), rightContext.close()]);
   await browser.close();
 }
 
-await copyFile(await leftVideo.path(), path.join(outputDirectory, "vyoma-conventional.webm"));
-await copyFile(await rightVideo.path(), path.join(outputDirectory, "vyoma-weilliptic.webm"));
+await copyFile(leftPath, path.join(outputDirectory, "vyoma-conventional.webm"));
+await copyFile(rightPath, path.join(outputDirectory, "vyoma-weilliptic.webm"));
 console.log(JSON.stringify({ outputDirectory, conventional: path.join(outputDirectory, "vyoma-conventional.webm"), weilliptic: path.join(outputDirectory, "vyoma-weilliptic.webm") }, null, 2));
