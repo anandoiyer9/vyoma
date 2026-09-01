@@ -8,11 +8,11 @@ An independently installed travel assistant receives a corrupted handoff. The ni
 
 On the left, the operator’s timeline, evidence objects, and hashes are valuable controls. But the agent maker still administers that evidence. It can rewrite the case narrative, calculate a new hash, and present a different internally consistent record. The traveler cannot independently prove which version came first.
 
-On the right, a wallet-signed Weilliptic receipt commits the agent release, original authority, divergent handoff, challenged action, and original case hash. Passport numbers and raw payment data are not included.
+On the right, a wallet-signed Weilliptic receipt submission commits the agent release, original authority, divergent handoff, challenged action, and original case hash. Passport numbers and raw payment data are not included. Once finalized on Weil, that independently held commitment is immutable.
 
 Now let the vendor rewrite the same database row on both sides.
 
-The mainstream application accepts the new story and its new local hash. The custody dispute remains unresolved. The Weilliptic receipt remains bound to the earlier commitment. The rewritten file no longer matches, and the substitution is exposed.
+The mainstream application accepts the new story and its new local hash. The custody dispute remains unresolved. The signed Weilliptic commitment still carries the original hash. The rewritten file no longer matches, and the substitution is exposed.
 
 TCrypt is the contract-gated protection boundary for sensitive inter-agent fields. Cerebrum provides the durable human-review checkpoint. The Auditor receipt is the independent integrity record; these are complementary controls, not interchangeable labels.
 
