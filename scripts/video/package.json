@@ -1,0 +1,12 @@
+{
+  "name": "vyoma-video-tooling",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preflight": "node verify-dual-recourse.mjs",
+    "record": "node record-dual-recourse.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.51.1"
+  }
+}
