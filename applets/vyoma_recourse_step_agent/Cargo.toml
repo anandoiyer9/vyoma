@@ -1,0 +1,18 @@
+[package]
+name = "vyoma-recourse-step-agent"
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+weil_macros = { git = "https://github.com/weilliptic-public/wadk.git", rev = "f919974d94ada6f42c30b14f87fb5c3827741afd", package = "weil_macros" }
+weil_rs = { git = "https://github.com/weilliptic-public/wadk.git", rev = "f919974d94ada6f42c30b14f87fb5c3827741afd", package = "weil_rs" }
+
+[lib]
+crate-type = ["cdylib"]
+
+[workspace]
+resolver = "2"
