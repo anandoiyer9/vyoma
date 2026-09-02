@@ -77,3 +77,14 @@ scripts/video/verify-rendered-video.sh \
 ```
 
 The verification command reads the current case from Vyoma but retrieves the receipt transaction from `https://sentinel.weilliptic.ai/rest`. It stores only public proof metadata in the ignored output directory and never prints or records wallet contents.
+
+### Companion proof film v2: visual cold open
+
+Version 2 preserves the v1 film and all of its sources. It removes the spoken “companion film” framing and opens directly on the working application. Four seconds of live execution precede the first narration; the viewer sees the mandate and agent activity before hearing any interpretation. The remaining proof still culminates in the same independent receipt being checked before and after the provider-owned record changes.
+
+```sh
+scripts/video/prepare-live-proof-v2-narration.sh
+scripts/video/render-live-proof-v2.sh
+```
+
+The v2 artifacts are written to `outputs/videos/vyoma-live-proof-v2-2026-09-02/`; no v1 media or source file is overwritten.
