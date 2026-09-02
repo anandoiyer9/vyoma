@@ -1,0 +1,11 @@
+We begin with a real travel mandate. Vyoma runs the request through specialized agents for fare discovery, airport choices, ticket rules, trip cost, policy, payment boundaries, and fulfillment. The network view is useful because it exposes completed work and typed handoffs, not because every internal step deserves screen time. Reloading the page then restores the same mission from the server, including the selected trip and authority boundary.
+
+Now the installed agent exceeds that boundary. It turns a limited flight authorization into a far more expensive itinerary the traveler never approved. Vyoma builds a recourse case from the persisted mandate, handoffs, authority decision, and incident. Sensitive case fields complete a T-Crypt round trip, the case checkpoint is written through Cerebrum, and the Auditor transaction is finalized.
+
+The application can display that history. But independent verification is the stronger test.
+
+This command reads the live case from Vyoma, then queries Weilliptic Sentinel directly for the exact finalized Auditor transaction. The public transaction identifier, block, batch, wallet, subject commitment, and committed case hash all resolve independently of Vyoma's own display. The first result is a match.
+
+Next, the provider rewrites its local record to make the unauthorized itinerary look traveler-approved. The altered story appears inside the provider's custody. We then query the same public transaction again. Its commitment has not moved. The current provider hash no longer agrees, so the verifier returns mismatch.
+
+Agent execution establishes what happened. The independently recorded receipt establishes when the story changed. That is the difference between an application log and durable evidence for recourse.

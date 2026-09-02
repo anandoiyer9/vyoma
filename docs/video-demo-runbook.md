@@ -88,3 +88,13 @@ scripts/video/render-live-proof-v2.sh
 ```
 
 The v2 artifacts are written to `outputs/videos/vyoma-live-proof-v2-2026-09-02/`; no v1 media or source file is overwritten.
+
+### Companion proof film v3: immediate clean narration
+
+Version 3 preserves v1 and v2. It starts the voice-over on the first frame with the complete sentence “We begin with a real travel mandate.” The renderer trims the explanatory v1 opening directly from the clean narration master during the final encode. It does not create an intermediate compressed narration track or insert an artificial silent lead-in.
+
+```sh
+scripts/video/render-live-proof-v3.sh
+```
+
+The v3 artifacts are written to `outputs/videos/vyoma-live-proof-v3-2026-09-02/`; no earlier media or source file is overwritten.
