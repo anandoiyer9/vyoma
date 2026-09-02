@@ -1,11 +1,13 @@
-# Vyoma mainstream versus Weilliptic video
+# Vyoma challenged-booking film
 
 This workflow records two isolated, live Vyoma branches side by side. Both lanes create the same Tokyo mission, execute the same bounded agents, persist the same typed handoffs, record the same traveler authority, build the same corrupted-handoff case, and rewrite the same provider-held case file.
 
 - **Left — `main`:** the provider saves a new revision and a fresh internally valid hash.
 - **Right — `weilliptic`:** live TCrypt protects sensitive traveler fields, Cerebrum holds for the traveler’s remedy decision, and a finalized receipt preserves the original commitment so the rewritten case becomes a visible mismatch.
 
-The recording scripts use real browser interactions and assert branch parity, receipt isolation, and the final tamper verdict before keeping the raw footage.
+The recording scripts use real browser interactions and assert branch parity, receipt isolation, TCrypt round-trip verification, the Cerebrum traveler checkpoint, finalized receipt evidence, and the final tamper verdict before keeping the raw footage.
+
+The edit follows the Apta challenged-decision production model. It prepares the identical travel workflow in unrecorded browser contexts, then opens the film directly on the traveler-publisher dispute. Seven deliberate scenes hold on the traveler claim, authority reconstruction, altered handoff, challenged ticket, conventional custody boundary, protected fields and human remedy, receipt identity, and the final divergence. The application occupies the full frame beneath restrained lane headers; the only editorial statement appears during the closing receipt-verification hold. Earlier Vyoma videos remain untouched in their existing output directories.
 
 ## Run isolated branches
 
@@ -37,15 +39,15 @@ The wallet file remains outside Git and its contents must never be printed or re
 cd scripts/video
 npm ci
 npm run preflight
-npm run record -- ../../outputs/videos/vyoma-dual-recourse-2026-09-01
+npm run record -- ../../outputs/videos/vyoma-challenged-booking-2026-09-01
 cd ../..
 scripts/video/synthesize-local-narration.sh
 scripts/video/render-dual-recourse.sh
-scripts/video/verify-rendered-video.sh outputs/videos/vyoma-dual-recourse-2026-09-01/Vyoma-Mainstream-vs-Weilliptic-Receipts-HD.mp4
+scripts/video/verify-rendered-video.sh outputs/videos/vyoma-challenged-booking-2026-09-01/Vyoma-Challenged-Booking-Conventional-vs-Weilliptic-HD.mp4
 ```
 
-Set `VIDEO_VOICE`, `VIDEO_VOICE_RATE`, `CHROME_EXECUTABLE`, or `VYOMA_FFMPEG_BIN` to override local media defaults. Generated raw recordings, audio, posters, contact sheets, and MP4 files stay under ignored `outputs/videos/`.
+The local narration default is the US English Reed voice at rate `190`, producing a deliberate two-and-two-thirds-minute cut. Set `VIDEO_VOICE`, `VIDEO_VOICE_RATE`, `CHROME_EXECUTABLE`, or `VYOMA_FFMPEG_BIN` to override local media defaults. Generated raw recordings, audio, posters, contact sheets, and MP4 files stay under ignored `outputs/videos/`.
 
 ## Proof boundary
 
-The film describes only finalized chain evidence as immutable. A receipt establishes a testable commitment, actor identity, sequence, and integrity result; it does not independently prove every source fact, decide liability, or compel a remedy. TCrypt protects selected inter-agent fields, Cerebrum persists the traveler’s remedy decision, and the Auditor records the independent receipt. Platform explanations belong in narration and video overlays; the recorded product UI remains customer-facing.
+The film describes only finalized chain evidence as immutable. A receipt establishes a testable commitment, actor identity, sequence, and integrity result; it does not independently prove every source fact, decide liability, or compel a remedy. The Weilliptic proof card exposes the real receipt ticket, subject commitment, block, and batch. TCrypt protects selected inter-agent fields, Cerebrum persists the traveler’s remedy decision, and the Auditor records the independent receipt. Platform explanations belong in narration and the restrained video frame; the recorded product UI remains a realistic recourse workbench.

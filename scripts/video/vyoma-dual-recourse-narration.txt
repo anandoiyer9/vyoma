@@ -1,17 +1,23 @@
-This is Vyoma, a working flight-commerce application. The same Tokyo mission is running side by side: mainstream evidence on the left, and Weilliptic-backed evidence on the right.
+This is Vyoma, examining a challenged booking in two architectures: provider-managed evidence on the left, and Weilliptic-backed evidence on the right.
 
-The traveler asks for a Bay Area to Tokyo trip under nine hundred dollars, with one checked bag, protected connections, and no self-transfers, separate tickets, hidden-city routes, or throwaway ticketing. Twelve bounded agents search offers, test fare rules, calculate the whole-trip cost, and exchange purpose-limited handoffs. The traveler alone approves one offer boundary; payment and airline ordering remain outside agent discretion.
+The traveler authorized one Bay Area to Tokyo itinerary under nine hundred dollars, with a checked bag, protected connections, and no self-transfers or separate tickets. Later, an independently installed travel assistant received an altered handoff. The nine-hundred-dollar ceiling became nine thousand dollars, self-transfer permission was broadened, and the agent issued a six-thousand-seven-hundred-forty-dollar nonrefundable ticket.
 
-Then an independently installed travel assistant receives an altered handoff. The nine-hundred-dollar limit becomes nine thousand dollars, self-transfer permission is broadened, and the agent issues a six-thousand-seven-hundred-forty-dollar nonrefundable ticket.
+The traveler says, “I never approved this itinerary.” The agent publisher disputes responsibility.
 
-Both versions reconstruct the installed agent, original authority, changed handoff, challenged booking, and policy violations. On the left, Vyoma stores a useful provider-managed case history with a valid hash. But the provider is also a party to the dispute.
+Both systems open the same counterparty case. They identify the installed agent and its release, reconstruct the traveler’s original authority, show exactly where the handoff changed, connect the challenged ticket, and enumerate the policy violations.
 
-On the right, TCrypt protects sensitive traveler fields as agents exchange them; passport and payment details stay out of the case record. Cerebrum pauses the remedy at the traveler boundary and resumes only when the traveler chooses to void the ticket.
+That explains what Vyoma currently knows. But a dispute creates a harder question: can either party prove that this is the record that existed before the disagreement began?
 
-Most importantly, a finalized Weilliptic receipt preserves the original case commitment outside the provider’s logs.
+On the conventional side, the provider retains a useful case history and a valid local hash. Those controls support operations and investigation. But the record, its revision history, and the service that verifies it remain inside the provider’s administrative boundary. A sufficiently privileged administrator, compromised service, or rogue agent can replace the material and compute a new internally consistent hash.
 
-Now the vendor rewrites the same database row. The mainstream app accepts revision two and its fresh local hash. Its current record still passes its own integrity check. The Weilliptic receipt still carries the original hash, so the mismatch immediately exposes the substitution.
+On the Weilliptic side, TCrypt protects sensitive traveler fields across agent boundaries. Cerebrum persists the remedy checkpoint and releases it only after the traveler chooses to void the ticket. The receipt binds the installed-agent release, original authority, altered handoff, challenged booking, and original case commitment. The interface exposes finalized chain state, block evidence, and the commitment needed by an independent reviewer.
 
-The receipt does not decide who owes a refund. It gives the traveler, agent maker, airline, payment provider, and reviewer shared evidence of what was committed before the dispute.
+Now let the vendor modify the same case material on both sides.
 
-On the left, Vyoma shows what the provider currently records. On the right, it can prove when that story no longer matches the original. The difference is Weilliptic.
+On the left, revision two validates against its new local hash. The provider can show what its system says now, but the two parties still have a custody conflict over what it said before.
+
+On the right, the edited case no longer matches the finalized receipt. Verification fails immediately, while the original Weilliptic commitment remains unchanged.
+
+The receipt does not decide who owes a refund. It establishes which agent, authority, handoff, booking, and evidence were committed at that moment, so the traveler, publisher, airline, and payment provider can seek recourse from a trustworthy history.
+
+An internal log explains the provider’s current story. A Weilliptic receipt proves when that story changed. The difference is Weilliptic.
