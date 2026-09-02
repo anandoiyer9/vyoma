@@ -41,12 +41,12 @@ npm ci
 npm run preflight
 npm run record -- ../../outputs/videos/vyoma-challenged-booking-2026-09-01
 cd ../..
-scripts/video/synthesize-local-narration.sh
+DEEPGRAM_API_KEY='set in the current shell only' node scripts/video/synthesize-deepgram-narration.mjs
 scripts/video/render-dual-recourse.sh
 scripts/video/verify-rendered-video.sh outputs/videos/vyoma-challenged-booking-2026-09-01/Vyoma-Challenged-Booking-Conventional-vs-Weilliptic-HD.mp4
 ```
 
-The local narration default is the US English Reed voice at rate `190`, producing a deliberate two-and-two-thirds-minute cut. Set `VIDEO_VOICE`, `VIDEO_VOICE_RATE`, `CHROME_EXECUTABLE`, or `VYOMA_FFMPEG_BIN` to override local media defaults. Generated raw recordings, audio, posters, contact sheets, and MP4 files stay under ignored `outputs/videos/`.
+The approved narration path uses the same Deepgram `aura-2-jupiter-en` voice as the Apta challenged-decision film. Keep the API key outside Git. The local speech helper remains available only for rough timing checks and is not the master-film voice. Set `CHROME_EXECUTABLE` or `VYOMA_FFMPEG_BIN` to override local media tools. Generated raw recordings, audio, posters, contact sheets, and MP4 files stay under ignored `outputs/videos/`.
 
 ## Proof boundary
 
