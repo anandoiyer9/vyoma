@@ -51,3 +51,29 @@ The approved narration path uses the same Deepgram `aura-2-jupiter-en` voice as 
 ## Proof boundary
 
 The film describes only finalized chain evidence as immutable. A receipt establishes a testable commitment, actor identity, sequence, and integrity result; it does not independently prove every source fact, decide liability, or compel a remedy. The Weilliptic proof card exposes the real receipt ticket, subject commitment, block, and batch. TCrypt protects selected inter-agent fields, Cerebrum persists the traveler’s remedy decision, and the Auditor records the independent receipt. Platform explanations belong in narration and the restrained video frame; the recorded product UI remains a realistic recourse workbench.
+
+## Companion film: live execution and public receipt verification
+
+The approved challenged-booking master remains unchanged. The separately titled companion film adds technical proof without turning the executive story into a developer walkthrough:
+
+1. Start a new mission through the application UI, show the completed specialist agents and typed handoffs briefly, then reload the page to prove the mission is server-persisted.
+2. Build the live recourse case and require successful TCrypt round trips, a Cerebrum traveler checkpoint, and a finalized Auditor receipt.
+3. Resolve that receipt to its public Weilliptic transaction and query the exact transaction through Sentinel. Compare its block, batch, wallet, subject commitment, and committed operator-case hash with the live Vyoma case.
+4. Rewrite the provider-held record through Vyoma, query the same public transaction again, and require a mismatch between the unchanged receipt commitment and the altered provider record.
+
+Run the Weilliptic branch on port `4461` with the designated wallet and the contracts above, then:
+
+```bash
+node scripts/video/record-live-proof.mjs --phase execution
+vhs scripts/video/terminal-verify-match.tape
+node scripts/video/record-live-proof.mjs --phase tamper
+vhs scripts/video/terminal-verify-mismatch.tape
+DEEPGRAM_API_KEY='set in the current shell only' node scripts/video/synthesize-deepgram-narration.mjs \
+  scripts/video/vyoma-live-proof-narration.txt \
+  outputs/videos/vyoma-live-proof-2026-09-02/narration-deepgram-jupiter.mp3
+scripts/video/render-live-proof.sh
+scripts/video/verify-rendered-video.sh \
+  outputs/videos/vyoma-live-proof-2026-09-02/Vyoma-Live-Execution-and-Public-Receipt-Verification-HD.mp4
+```
+
+The verification command reads the current case from Vyoma but retrieves the receipt transaction from `https://sentinel.weilliptic.ai/rest`. It stores only public proof metadata in the ignored output directory and never prints or records wallet contents.
